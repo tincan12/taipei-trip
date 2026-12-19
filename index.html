@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d356d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Taipei trip">
+<title>Taiwan trip companion</title>
+<meta name="claude:search" content="A personal travel companion app for a trip to Taipei. Log spending in New Taiwan dollars or ringgit and flip every total between the two currencies, tick off lists of drinks and food to try, and keep an editable day-by-day schedule. Navy-to-pink gradient mobile layout with a bottom tab bar, like a travel budget and itinerary app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheerful, practical travel pocket tool. IDEA: a night-market lantern ticket stub.
+   PICTURE: the big live total card, flipping MYR/TWD. COLOUR: user palette navy #1d356d, plum #52366f, berry #86396e, pink #c23e73.
+   TYPE: Manrope throughout. LAYOUT: single column, sticky header, bottom tab bar on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f3f9,#110e1d);--card:light-dark(#fff,#1c172d);--ink:light-dark(#1a1833,#f1ecf7);--mute:light-dark(#6c6382,#a99fbf);--red:#c23e73;--red2:light-dark(#86396e,#e26d9b);--jade:light-dark(#1d356d,#8ea6e6);--line:light-dark(#e6dff0,#332a4a);--navy:#1d356d;--plum:#52366f;--berry:#86396e;--pink:#c23e73}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;padding-bottom:86px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--jade);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:linear-gradient(165deg,var(--navy) 0%,var(--plum) 55%,var(--berry) 82%,var(--pink) 100%);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 0 64px;position:relative;overflow:hidden}
+header svg.lan{position:absolute;right:-6px;top:-6px;width:124px;height:124px;opacity:.9}
+header .wrap{position:relative;z-index:1}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:800;text-wrap:balance;max-width:70%}
+.sub{opacity:.85;font-size:14px;margin-top:6px}
+.cur{display:inline-flex;background:rgba(0,0,0,.22);border-radius:999px;padding:4px;margin-top:14px;gap:2px}
+.cur button{border:0;background:none;color:#fff;padding:8px 16px;border-radius:999px;font-weight:700;min-height:40px}
+.cur button.on{background:#fff;color:var(--plum)}
+.rate{display:block;padding:0;font-size:13px;opacity:.9;margin-left:2px;background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:3px;min-height:40px}
+</style>
+<header>
+  <svg class="lan" viewBox="0 0 120 120" aria-hidden="true"><line x1="60" y1="0" x2="60" y2="22" stroke="#f6c3d8" stroke-width="2"/><rect x="48" y="20" width="24" height="8" rx="2" fill="#f6c3d8"/><ellipse cx="60" cy="62" rx="40" ry="36" fill="#c23e73"/><ellipse cx="60" cy="62" rx="40" ry="36" fill="none" stroke="#f6c3d8" stroke-width="2"/><path d="M38 34 Q30 62 38 90 M60 26v72 M82 34 Q90 62 82 90" fill="none" stroke="#f6c3d8" stroke-width="2"/><ellipse cx="48" cy="50" rx="10" ry="16" fill="#fff" opacity=".18"/><rect x="48" y="96" width="24" height="8" rx="2" fill="#f6c3d8"/><path d="M54 104v14M60 104v16M66 104v14" stroke="#f6c3d8" stroke-width="2"/></svg>
+  <div class="wrap">
+    <h1>Taipei trip</h1>
+    <div class="sub" id="sub">6–10 March 2027</div>
+    <div><span class="cur" role="group" aria-label="Show amounts in"><button data-c="TWD">NT$ TWD</button><button data-c="MYR">RM MYR</button></span><button class="rate" id="rateBtn"></button></div>
+  </div>
+</header>
+
+<style>
+main{margin-top:-46px;position:relative}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 6px 18px rgba(29,53,109,.09)}
+.big{font-size:clamp(34px,9vw,48px);font-weight:800;line-height:1.05;white-space:nowrap}
+.lbl{font-size:13px;color:var(--mute);font-weight:600}
+.alt{color:var(--mute);font-size:15px;margin-top:2px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.view{display:none}.view.on{display:block}
+h2{font-size:20px;margin:22px 0 10px;font-weight:800}
+.btn{border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:700;padding:10px 16px;min-height:44px}
+.btn.ghost{background:none;color:var(--red2);border:1.5px solid var(--line)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);min-height:44px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.f{margin-bottom:10px}
+.bars .b{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bars .t{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bars .t i{display:block;height:100%;background:linear-gradient(90deg,var(--plum),var(--pink))}
+.bars .v{white-space:nowrap;font-weight:700}
+.meter{height:12px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:10px}.meter i{display:block;height:100%;background:var(--jade)}
+.meter.over i{background:var(--red)}
+.list{list-style:none;margin:0;padding:0}
+.item{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .amt{font-weight:800;white-space:nowrap;text-align:right}
+.item .amt small{display:block;font-weight:600;color:var(--mute);font-size:12px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:light-dark(#f7e2eb,#45203a);color:var(--red2);white-space:nowrap}
+.note{color:var(--mute);font-size:14px}
+.day{font-size:14px;font-weight:800;color:var(--mute);margin:16px 0 2px}
+.edit{border:0;background:none;color:var(--mute);font-size:14px;min-height:44px;min-width:44px}
+.empty{color:var(--mute);text-align:center;padding:18px 6px;font-size:15px}
+.chk{width:28px;height:28px;flex:none;border-radius:8px;border:2px solid var(--jade);background:none;display:grid;place-items:center;color:#fff;padding:0}
+.chk.on{background:var(--jade)}
+.done .nm{text-decoration:line-through;color:var(--mute)}
+.seg{display:inline-flex;background:var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:9px;padding:6px 12px;font-weight:700;font-size:14px;min-height:38px;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink)}
+details.shop{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;padding:0 16px}
+details.shop summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 0;cursor:pointer;font-weight:800;font-size:17px}
+details.shop summary::-webkit-details-marker{display:none}
+details.shop summary::after{content:'›';margin-left:auto;font-size:22px;color:var(--mute);transition:transform .15s}
+details.shop[open] summary::after{transform:rotate(90deg)}
+details.shop summary .ct{font-size:13px;font-weight:700;color:var(--jade);white-space:nowrap}
+details.shop.all summary .ct::before{content:'✓ '}
+details.shop .list{border-top:1px solid var(--line)}
+.opt{font-size:13px;color:var(--mute)}
+.mine{font-size:11px;font-weight:700;color:var(--jade);margin-left:6px}
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.days button{flex:none;scroll-snap-align:start;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:8px 12px;min-width:64px;text-align:center;line-height:1.2}
+.days button b{display:block;font-size:20px}.days button span{font-size:12px;color:var(--mute)}
+.days button.on{background:var(--plum);border-color:var(--plum);color:#fff}.days button.on span{color:#fff}
+.sch{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:10px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.sch:first-child{border-top:0}
+.sch .tm{font-size:20px;font-weight:800;color:var(--red2);white-space:nowrap;line-height:1.2}
+.sch a{color:var(--jade);font-size:14px;font-weight:700}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs button{flex:1;max-width:200px;border:0;background:none;padding:8px 4px;font-weight:700;font-size:13px;color:var(--mute);min-height:52px;display:grid;justify-items:center;gap:2px}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button.on{color:var(--red2)}
+.sheet{position:fixed;inset:0;background:rgba(17,14,40,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.on{display:flex}
+.sheet .pane{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.5}}
+.sheet h3{margin:0 0 12px;font-size:20px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.split div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.split b{display:block;font-size:18px;white-space:nowrap}
+.phh{display:flex;gap:10px;justify-content:space-between;font-weight:800;font-size:17px;margin:18px 0 2px;padding-top:14px;border-top:2px solid var(--line)}
+.phh:first-child{border-top:0;margin-top:0;padding-top:0}
+.phh span:last-child{color:var(--red2);white-space:nowrap}
+.status{font-size:12px;color:var(--mute);text-align:center;margin:8px 0 0}
+.bk{display:flex;gap:8px;justify-content:center;margin:6px 0 0}
+.bk button{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;min-height:44px;padding:0 8px}
+textarea.bkt{font-size:13px;font-family:ui-monospace,monospace;min-height:140px}
+</style>
+<main class="wrap">
+
+<section class="view on" id="v-spend">
+  <div class="card">
+    <div class="lbl">Spent so far</div>
+    <div class="big" id="total">—</div>
+    <div class="alt" id="totalAlt"></div>
+    <div class="split" id="phaseBox"></div>
+    <div id="budgetBox"></div>
+  </div>
+  <button class="btn" style="width:100%" id="addExp">+ Add expense</button>
+  <div style="margin-top:14px"><span class="seg" id="phSeg" role="group" aria-label="Show expenses"><button data-p="all">All</button><button data-p="pre">Before trip</button><button data-p="trip">During trip</button></span></div>
+  <div class="card" style="margin-top:10px"><div class="lbl" style="margin-bottom:6px">By category</div><div class="bars" id="bars"></div></div>
+  <h2>All expenses</h2>
+  <div class="card"><div id="expList"></div></div>
+</section>
+
+<section class="view" id="v-drinks">
+  <div class="card">
+    <div class="lbl">Drinks tried</div>
+    <div class="big" id="drCount">0 / 0</div>
+    <div class="meter"><i id="drMeter" style="width:0"></i></div>
+  </div>
+  <div class="card">
+    <input id="drQ" type="search" placeholder="Search drink or shop" aria-label="Search">
+    <div class="row" style="margin-top:10px"><span class="seg" data-l="drinks" role="group" aria-label="Filter"><button data-f="all" class="on">All</button><button data-f="todo">To try</button><button data-f="done">Tried</button></span><span class="grow"></span><button class="btn sm" data-add="drinks">+ Add</button></div>
+  </div>
+  <div id="drList"></div>
+</section>
+<section class="view" id="v-food">
+  <div class="card">
+    <div class="lbl">Food tried</div>
+    <div class="big" id="fdCount">0 / 0</div>
+    <div class="meter"><i id="fdMeter" style="width:0"></i></div>
+  </div>
+  <div class="card">
+    <input id="fdQ" type="search" placeholder="Search food or place" aria-label="Search">
+    <div class="row" style="margin-top:10px"><span class="seg" data-l="food" role="group" aria-label="Filter"><button data-f="all" class="on">All</button><button data-f="todo">To try</button><button data-f="done">Tried</button></span><span class="grow"></span><button class="btn sm" data-add="food">+ Add</button></div>
+  </div>
+  <div id="fdList"></div>
+</section>
+<script type="text/plain" id="foodData">
+</script>
+<script type="text/plain" id="drinkData">
+烏弄
+* 碧螺春
+* 阿里山金萱 無糖微冰
+* 可可脆片朵朵 加奶蓋
+* 蕎麥鮮奶 加金糖粿
+* 玉霞醇奶茶
+* 大人的可可拿鐵
+* 可可脆片莎莎
+* 紅玉（推測）
+50嵐
+* 混珠紅茶拿鐵 三分糖
+* 紅茶拿鐵 加珍珠 溫 三分糖
+* 四季奶青
+* 麵茶拿鐵
+* 冰淇淋紅茶 加波霸 一分糖去冰
+* 重焙烏龍拿鐵 加波霸
+* 奶綠 加珍珠
+* 珍珠奶茶
+一沐日
+* 草仔粿奶茶
+* 蕎麥鮮奶茶 無糖去冰 加雙粉
+* 無糖蕎麥茶 加粉粿
+* 荔枝烏龍 無糖 加粉粿
+* 檸檬青 加粉粿 一分糖微冰
+* 糯米香茶 加粉粿 無糖微冰
+* 芝士奶蓋烏龍綠 加琥珀珍珠 無糖微冰
+* 油切蕎麥
+大茗
+* 烤糖蕎麥凍奶青
+* 酪梨奶蓋
+麻古茶坊
+* 百香雙Q果 加話梅 一分糖微冰
+* 橙香紅萱 一分糖微冰 不加梅子
+* 波霸紅茶拿鐵 一分糖去冰
+先喝道
+* 玫瑰奶茶 要奶精
+* 英式玫瑰拿鐵
+* 檸夏玫瑰冰茶 加奇亞雪凍 無糖去冰
+* 花開茉綠奶茶
+得正
+* 焙烏龍
+* 輕烏龍奶蓋 一分糖去冰
+* 熱烏龍奶茶
+珍煮丹
+* 西瓜烏龍 無糖去冰 加珍珠
+* 黑糖珍珠鮮奶
+迷客夏
+* 芋頭鮮奶
+* 仙草鮮奶
+* 桂香原片青 加珍珠
+茶湯會
+* 鐵觀音珍珠鮮奶茶
+* 蔗香紅 無糖少冰 加珍珠
+可不可熟成紅茶
+* 茶花烏龍梅 加春梅凍
+* 紅烏龍茶王歐蕾
+CoCo都可
+* 珍珠奶茶 半糖少冰
+* 粉角奶茶 微糖微冰
+* 莓好雙果茶
+甘蔗媽媽
+* 甘蔗鮮奶
+* 甘蔗青
+天仁茗茶
+* 914珍珠茶王拿鐵
+* 珍珠奶茶
+清心福全
+* 多綠 半糖少冰
+* 波霸紅茶拿鐵 無糖去冰
+COMEBUY
+* 嗨神奶茶 加雙Q一號
+老賴紅茶
+* 招牌奶茶
+* 豆香紅茶
+茶魔
+* 山楂烏龍
+上宇林
+* 鐵觀音鮮奶茶 加粉角
+五桐號
+* 手沖泰奶
+茶的魔手
+* 青梅清 微微
+八曜和茶
+* 茉心極韻白奶茶
+坪林手
+* 桂花烏龍茶
+* 桂花拿鐵
+7-ELEVEN
+* 黑糖珍珠鮮奶茶
+御典茶
+* 蒙古奶茶 加粉角
+* 黑奶茶
+華達奶茶
+* 無糖普洱奶茶 加珍珠
+金聯發
+* 黑糖龍馥拿鐵
+鹽埕 綜合茶
+* 綜合茶
+喜道 Start Tea
+* 招牌
+茶語咖啡
+* 鮮奶茶
+* 觀音拿鐵 換鮮奶
+山焙
+* 金烏拿鐵
+* 88°C焙茶歐蕾
+路上
+* 薰伊歐蕾
+金色魔法紅茶
+* 奶茶
+吃茶三千
+* 珍珠奶茶
+春水堂
+* 珍珠奶茶
+艾得咖啡
+* 魔力鮮奶茶 微微
+老爹紅茶
+* 豆漿紅茶 加粉角
+茶海
+* 仙草饌拿鐵
+木木三
+* 波霸金麥奶
+別茶人
+* 純茶
+貓頭鷹茶森林
+* 純茶
+東洲黑糖奶舖
+* 黑糖珍珠鮮奶
+磚茶室
+* 招牌
+阿美古早味紅茶
+* 古早味紅茶
+</script>
+
+<section class="view" id="v-plan">
+  <div class="days" id="days" role="tablist" aria-label="Trip days"></div>
+  <div class="card" style="margin-top:12px">
+    <div class="row"><div class="grow"><div class="lbl" id="dayLbl"></div></div><button class="btn sm" id="addSch">+ Add</button></div>
+    <div id="schList"></div>
+  </div>
+</section>
+
+<p class="status" id="status">Saved on this phone.</p>
+<div class="bk"><button id="bkOut">Back up data</button><button id="bkIn">Restore backup</button></div>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <button data-v="spend" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Expenses</button>
+  <button data-v="drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1.5 13h-9z"/><path d="M12 8l3-6"/><circle cx="10" cy="17" r="1"/><circle cx="14" cy="15" r="1"/></svg>Drinks</button>
+  <button data-v="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M9 4l2 8M15 3l-2 9"/></svg>Food</button>
+  <button data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule</button>
+</nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="pane" id="pane"></div></div>
+
+<script>
+{
+const DAYS=['2027-03-06','2027-03-07','2027-03-08','2027-03-09','2027-03-10'];
+const CATS=['Flights','Stay','Insurance','SIM & data','Prep','Food','Drinks','Transport','Shopping','Tickets','Other'];
+const PHN={pre:'Before trip',trip:'During trip'};
+const phOf=e=>e.ph||(e.date<'2027-03-06'?'pre':'trip');
+let PH='all';try{PH=localStorage.getItem('tw-ph')||'all'}catch(e){}
+const hash=s=>{let h=5381;for(const c of s)h=((h*33)^c.codePointAt(0))>>>0;return h.toString(36)};
+const parse=(el,pre)=>{const out=[];for(const ln of document.getElementById(el).textContent.split('\n')){const l=ln.trim();if(!l)continue;
+  if(/^[*-]\s/.test(l)){const s=out[out.length-1];if(!s)continue;const full=l.slice(2).trim();const i=full.indexOf(' ');s.drinks.push({id:pre+hash(s.shop+'|'+full),name:i>0?full.slice(0,i):full,opt:i>0?full.slice(i+1):''})}
+  else out.push({shop:l,drinks:[]})}return out};
+const LISTS={
+  drinks:{pre:'k',ct:'d',el:'dr',data:parse('drinkData','k'),noun:'drink',place:'Shop',placeEx:'e.g. 50嵐',nameEx:'e.g. 珍珠奶茶',optL:'Sugar, ice, toppings',optEx:'e.g. 半糖少冰 加珍珠',none:'Your drinks list is empty.',first:'go get your first cup!',f:'all',q:'',open:null},
+  food:{pre:'g',ct:'f',el:'fd',data:parse('foodData','g'),noun:'food',place:'Place / stall',placeEx:'e.g. 寧夏夜市',nameEx:'e.g. 蚵仔煎',optL:'Notes',optEx:'e.g. 少辣, must try',none:'Your food list is empty for now — tap “+ Add” to start, or send your list to Claude to load it in.',first:'time to eat!',f:'all',q:'',open:null}};
+const SHOPS=LISTS.drinks.data;
+let items={};let cfg={rate:7.9,show:'TWD',budget:0};
+let tab='spend',day=DAYS[0],db=null,col=null,useLocal=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dlabel=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+let RATES={"2026-12-06": {"rate": 7.8926, "src": "earlier"}, "2026-12-07": {"rate": 7.9261, "src": "earlier"}, "2026-12-08": {"rate": 7.9676, "src": "earlier"}, "2026-12-10": {"rate": 7.9583, "src": "earlier"}, "2026-12-11": {"rate": 7.9453, "src": "earlier"}, "2026-12-12": {"rate": 7.9216, "src": "earlier"}, "2026-12-13": {"rate": 7.9216, "src": "earlier"}, "2026-12-14": {"rate": 7.9216, "src": "earlier"}, "2026-12-15": {"rate": 7.9081, "src": "earlier"}, "2026-12-16": {"rate": 7.9286, "src": "earlier"}, "2026-12-17": {"rate": 7.8996, "src": "earlier"}, "2026-12-18": {"rate": 7.9255, "src": "earlier"}, "2026-12-19": {"rate": 7.9364, "src": "earlier"}};try{Object.assign(RATES,JSON.parse(localStorage.getItem('tw-rates')||'{}'))}catch(e){}
+const rdates=()=>Object.keys(RATES).sort();
+const latest=()=>{const d=rdates();return d.length?{date:d[d.length-1],...RATES[d[d.length-1]]}:{date:'',rate:7.9,src:''}};
+const rateFor=date=>{const d=rdates();if(!d.length)return 7.9;let best=null;for(const x of d){if(x<=date)best=x}return RATES[best||d[0]].rate};
+const conv=(a,c,to,date)=>{const r=date?rateFor(date):latest().rate;const t=c==='TWD'?a:a*r;return to==='TWD'?t:t/r};
+const cx=(e,to)=>conv(e.amt,e.cur,to,e.date);
+const fmt=(a,c)=>c==='TWD'?'NT$'+Math.round(a).toLocaleString('en'):'RM'+a.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+const other=c=>c==='TWD'?'MYR':'TWD';
+const list=t=>Object.values(items).filter(x=>x.t===t);
+
+/* storage: per-person private db, falls back to this browser */
+function lsSave(){try{localStorage.setItem('tw-trip',JSON.stringify({items,cfg}))}catch(e){}}
+function lsLoad(){try{const j=JSON.parse(localStorage.getItem('tw-trip')||'null');if(j){items=j.items||{};cfg={...cfg,...j.cfg}}}catch(e){}}
+async function put(o){items[o.id]=o;render();if(col){try{await col.doc(o.id).set(o)}catch(e){setStatus('Could not save to your account — kept on this device.')}}lsSave()}
+async function del(id){delete items[id];render();if(col){try{await col.doc(id).delete()}catch(e){}}lsSave()}
+async function saveCfg(){render();if(col){try{await col.doc('cfg').set({...cfg,id:'cfg',t:'cfg'})}catch(e){}}lsSave()}
+function setStatus(s){$('#status').textContent=s}
+
+function renderList(k){const L=LISTS[k],el=L.el;
+  const groups=L.data.map(s=>({shop:s.shop,drinks:s.drinks.map(d=>({...d,done:!!items[d.id]}))}));
+  for(const d of list(L.ct).sort((a,b)=>(a.ts||'').localeCompare(b.ts||''))){const sh=(d.shop||'').trim()||'My additions';let g=groups.find(x=>x.shop===sh);if(!g){g={shop:sh,drinks:[]};groups.push(g)}
+    const i=(d.name||'').indexOf(' ');g.drinks.push({id:d.id,name:d.opt!=null?d.name:(i>0?d.name.slice(0,i):d.name),opt:d.opt!=null?d.opt:(i>0?d.name.slice(i+1):''),done:!!d.done,mine:L.data.length?1:0})}
+  const all=groups.flatMap(g=>g.drinks),dn=all.filter(d=>d.done).length;
+  $('#'+el+'Count').textContent=dn+' / '+all.length;$('#'+el+'Meter').style.width=(all.length?dn/all.length*100:0)+'%';
+  document.querySelectorAll(`.seg[data-l="${k}"] button`).forEach(b=>b.classList.toggle('on',b.dataset.f===L.f));
+  if(L.open===null)L.open=new Set();
+  const q=L.q.toLowerCase();let dh='';
+  for(const g of groups){const gd=g.drinks.length,gdn=g.drinks.filter(d=>d.done).length;
+    const sm=g.shop.toLowerCase().includes(q);
+    const show=g.drinks.filter(d=>(L.f==='all'||(L.f==='done')===d.done)&&(!q||sm||(d.name+' '+d.opt).toLowerCase().includes(q)));
+    if(!show.length)continue;
+    dh+=`<details class="shop${gdn===gd?' all':''}" data-shop="${esc(g.shop)}" data-l="${k}"${!L.open.has(g.shop)||q?' open':''}><summary><span>${esc(g.shop)}</span><span class="ct">${gdn}/${gd}</span></summary><ul class="list">${show.map(d=>`<li class="item${d.done?' done':''}"><button class="chk${d.done?' on':''}" data-dt="${esc(d.id)}" aria-label="Mark ${esc(d.name)} tried">${d.done?'✓':''}</button><div class="grow"><div class="nm"><b>${esc(d.name)}</b>${d.mine?'<span class="mine">added</span>':''}</div>${d.opt?`<div class="opt">${esc(d.opt)}</div>`:''}</div>${d.id[0]===L.ct?`<button class="edit" data-de="${esc(d.id)}">Edit</button>`:''}</li>`).join('')}</ul></details>`}
+  $('#'+el+'List').innerHTML=dh||`<div class="card empty">${!all.length?esc(L.none):q?'Nothing matches “'+esc(L.q)+'”.':L.f==='done'?'Nothing ticked off yet — '+L.first:'All tried. Legend.'}</div>`}
+function render(){
+  document.querySelectorAll('.cur button').forEach(b=>b.classList.toggle('on',b.dataset.c===cfg.show));
+  {const L=latest();$('#rateBtn').textContent='RM1 = NT$'+L.rate.toFixed(3)+(L.date?' · '+dlabel(L.date):'');}
+  const S=cfg.show,O=other(S);
+  /* expenses */
+  const allEx=list('e').sort((a,b)=>(b.date+b.ts).localeCompare(a.date+a.ts));
+  const ex=PH==='all'?allEx:allEx.filter(e=>phOf(e)===PH);
+  const sumS=xs=>xs.reduce((s,e)=>s+cx(e,S),0);
+  const tot=sumS(allEx),totO=allEx.reduce((s,e)=>s+cx(e,O),0);
+  $('#total').textContent=fmt(tot,S);
+  $('#totalAlt').textContent='= '+fmt(totO,O)+' · '+allEx.length+' item'+(allEx.length===1?'':'s');
+  $('#phaseBox').innerHTML=['pre','trip'].map(p=>`<div><span class="lbl">${PHN[p]}</span><b>${fmt(sumS(allEx.filter(e=>phOf(e)===p)),S)}</b></div>`).join('');
+  document.querySelectorAll('#phSeg button').forEach(b=>b.classList.toggle('on',b.dataset.p===PH));
+  if(cfg.budget>0){const b=conv(cfg.budget,'MYR',S),p=Math.min(100,tot/b*100);
+    $('#budgetBox').innerHTML=`<div class="meter${tot>b?' over':''}"><i style="width:${p}%"></i></div><div class="row note" style="margin-top:6px"><span class="grow">${tot>b?'Over budget by '+fmt(tot-b,S):fmt(b-tot,S)+' left of '+fmt(b,S)}</span><button class="edit" id="bud">Budget</button></div>`}
+  else $('#budgetBox').innerHTML='<button class="edit" id="bud" style="padding:0">+ Set a budget</button>';
+  const byC=CATS.map(c=>[c,ex.filter(e=>e.cat===c).reduce((s,e)=>s+cx(e,S),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  const mx=byC.length?byC[0][1]:1;
+  $('#bars').innerHTML=byC.length?byC.map(([c,v])=>`<div class="b"><span>${c}</span><span class="t"><i style="width:${v/mx*100}%"></i></span><span class="v">${fmt(v,S)}</span></div>`).join(''):'<div class="empty">Nothing spent yet.</div>';
+  let h='';
+  for(const p of ['trip','pre']){const xs=ex.filter(e=>phOf(e)===p);if(!xs.length)continue;let last='';
+  h+=`<div class="phh"><span>${PHN[p]}</span><span>${fmt(sumS(xs),S)}</span></div>`;
+  for(const e of xs){if(e.date!==last){h+=`<div class="day">${esc(dlabel(e.date))} · ${fmt(sumS(xs.filter(x=>x.date===e.date)),S)}</div>`;last=e.date}
+    h+=`<div class="item"><div class="grow"><div class="row" style="gap:6px"><span class="tag">${esc(e.cat)}</span><b>${esc(e.note||e.cat)}</b></div></div><div class="amt">${fmt(cx(e,S),S)}<small>${fmt(e.amt,e.cur)} paid${e.cur==='TWD'?' · @'+rateFor(e.date).toFixed(3):''}</small></div><button class="edit" data-ee="${esc(e.id)}" aria-label="Edit">Edit</button></div>`}}
+  $('#expList').innerHTML=h||`<div class="empty">${PH==='all'?'Tap “Add expense” to log your first spend.':'No '+PHN[PH].toLowerCase()+' expenses yet.'}</div>`;
+  /* checklists */
+  for(const k in LISTS)renderList(k);
+  /* schedule */
+  $('#days').innerHTML=DAYS.map((d,i)=>{const [y,m,dd]=d.split('-').map(Number);const w=new Date(y,m-1,dd).toLocaleDateString('en-GB',{weekday:'short'});return `<button role="tab" data-day="${d}" class="${d===day?'on':''}"><span>Day ${i+1}</span><b>${dd}</b><span>${w}</span></button>`}).join('');
+  const sc=list('s').filter(s=>s.date===day).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+  $('#dayLbl').textContent=dlabel(day)+' · '+sc.length+' plan'+(sc.length===1?'':'s');
+  $('#schList').innerHTML=sc.length?sc.map(s=>`<div class="sch"><div class="tm">${esc(s.time||'—')}</div><div><b>${esc(s.title)}</b>${s.place?`<div><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.place)}" target="_blank" rel="noopener">${esc(s.place)} ↗</a></div>`:''}${s.note?`<div class="note">${esc(s.note)}</div>`:''}</div><button class="edit" data-se="${esc(s.id)}">Edit</button></div>`).join(''):'<div class="empty">Nothing planned for this day yet.</div>';
+}
+
+/* sheets */
+const sheet=$('#sheet'),pane=$('#pane');
+function open(html,onSave,onDel){pane.innerHTML=html+`<div class="row" style="margin-top:14px">${onDel?'<button class="btn ghost" id="sDel">Delete</button>':''}<span class="grow"></span><button class="btn ghost" id="sX">Cancel</button><button class="btn" id="sOk">Save</button></div>`;sheet.classList.add('on');
+  const f=pane.querySelector('input,select');if(f)setTimeout(()=>f.focus(),50);
+  $('#sX').onclick=close;$('#sOk').onclick=()=>{if(onSave()!==false)close()};
+  if(onDel)$('#sDel').onclick=()=>{if($('#sDel').dataset.sure){onDel();close()}else{$('#sDel').dataset.sure=1;$('#sDel').textContent='Tap again to delete'}};
+  pane.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();$('#sOk').click()}}}
+function close(){sheet.classList.remove('on')}
+sheet.onclick=e=>{if(e.target===sheet)close()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const v=id=>pane.querySelector('#'+id).value.trim();
+const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+function expSheet(e){const n=!e;let p=e?phOf(e):(PH!=='all'?PH:(today()<DAYS[0]?'pre':'trip'));
+  const dflt=p==='trip'?(DAYS.includes(today())?today():DAYS[0]):today();
+  e=e||{amt:'',cur:p==='pre'?'MYR':'TWD',cat:p==='pre'?'Flights':'Food',note:'',date:dflt};
+  open(`<h3>${n?'Add':'Edit'} expense</h3><div class="grid2 f"><div><label for="xa">Amount</label><input id="xa" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(e.amt)}"></div><div><label for="xc">Paid in</label><select id="xc"><option value="TWD"${e.cur==='TWD'?' selected':''}>NT$ TWD</option><option value="MYR"${e.cur==='MYR'?' selected':''}>RM MYR</option></select></div></div>
+  <div class="note f" id="xconv"></div>
+  <div class="f"><label>When</label><span class="seg" id="xph" role="group" aria-label="When"><button type="button" data-p="pre">Before trip</button><button type="button" data-p="trip">During trip</button></span></div>
+  <div class="grid2 f"><div><label for="xk">Category</label><select id="xk">${CATS.map(c=>`<option${c===e.cat?' selected':''}>${c}</option>`).join('')}</select></div><div><label for="xd">Date</label><input id="xd" type="date" value="${esc(e.date)}"></div></div>
+  <div class="f"><label for="xn">What was it?</label><input id="xn" value="${esc(e.note)}" placeholder="e.g. Din Tai Fung lunch, return flights"></div>`,
+  ()=>{const a=parseFloat(v('xa'));if(!(a>0)){pane.querySelector('#xa').focus();return false}
+    put({...e,id:e.id||nid('e'),t:'e',amt:a,cur:v('xc'),cat:v('xk'),date:v('xd')||today(),ph:p,note:v('xn'),ts:e.ts||new Date().toISOString()})},
+  n?null:()=>del(e.id));
+  const upd=()=>{const a=parseFloat(v('xa'))||0,c=v('xc'),dt=v('xd')||today();pane.querySelector('#xconv').textContent=a?'= '+fmt(conv(a,c,other(c),dt),other(c))+' at RM1 = NT$'+rateFor(dt).toFixed(3):''};pane.querySelector('#xd').onchange=upd;
+  pane.querySelector('#xa').oninput=upd;pane.querySelector('#xc').onchange=upd;upd();
+  const xd=pane.querySelector('#xd');
+  const showPh=()=>pane.querySelectorAll('#xph button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));showPh();
+  pane.querySelectorAll('#xph button').forEach(b=>b.onclick=()=>{p=b.dataset.p;showPh();
+    if(p==='trip'&&!DAYS.includes(xd.value)){xd.value=DAYS.includes(today())?today():DAYS[0];upd()}
+    if(p==='pre'&&xd.value>=DAYS[0]){xd.value=today()<DAYS[0]?today():'';upd()}});
+  xd.addEventListener('change',()=>{if(xd.value){p=xd.value<DAYS[0]?'pre':(DAYS.includes(xd.value)?'trip':p);showPh()}})}
+
+function drSheet(k,d){const L=LISTS[k],n=!d;d=d||{name:'',opt:'',shop:'',done:false};
+  const op0=d.opt!=null?d.opt:(d.where||'');
+  open(`<h3>${n?'Add':'Edit'} ${L.noun}</h3><div class="f"><label for="dsh">${L.place}</label><input id="dsh" list="shopList" value="${esc(d.shop||'')}" placeholder="${esc(L.placeEx)}"><datalist id="shopList">${[...new Set([...L.data.map(s=>s.shop),...list(L.ct).map(x=>x.shop).filter(Boolean)])].map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div>
+  <div class="f"><label for="dn">${n?'Name':L.noun[0].toUpperCase()+L.noun.slice(1)}</label><input id="dn" value="${esc(d.name)}" placeholder="${esc(L.nameEx)}"></div>
+  <div class="f"><label for="dw">${L.optL}</label><input id="dw" value="${esc(op0)}" placeholder="${esc(L.optEx)}"></div>`,
+  ()=>{const nm=v('dn');if(!nm)return false;put({...d,id:d.id||nid(L.ct),t:L.ct,shop:v('dsh'),name:nm,opt:v('dw'),where:'',done:!!d.done,ts:d.ts||new Date().toISOString()})},n?null:()=>del(d.id))}
+
+function schSheet(s){const n=!s;s=s||{date:day,time:'',title:'',place:'',note:''};
+  open(`<h3>${n?'Add':'Edit'} plan</h3><div class="grid2 f"><div><label for="sd">Day</label><select id="sd">${DAYS.map((d,i)=>`<option value="${d}"${d===s.date?' selected':''}>Day ${i+1} · ${esc(dlabel(d))}</option>`).join('')}</select></div><div><label for="st">Time</label><input id="st" type="time" value="${esc(s.time)}"></div></div>
+  <div class="f"><label for="sn">What</label><input id="sn" value="${esc(s.title)}" placeholder="e.g. Jiufen old street"></div>
+  <div class="f"><label for="sp">Place (opens in Google Maps)</label><input id="sp" value="${esc(s.place)}" placeholder="e.g. Jiufen, New Taipei"></div>
+  <div class="f"><label for="so">Notes</label><textarea id="so" rows="2">${esc(s.note)}</textarea></div>`,
+  ()=>{const t=v('sn');if(!t)return false;day=v('sd');put({...s,id:s.id||nid('s'),t:'s',date:v('sd'),time:v('st'),title:t,place:v('sp'),note:v('so'),ts:s.ts||new Date().toISOString()})},
+  n?null:()=>del(s.id))}
+
+function rateSheet(){const d=rdates().slice(-10).reverse();
+  pane.innerHTML=`<h3>Exchange rate</h3><div class="note f">Updated automatically each day you open the app online. Each expense converts at the rate of the day you spent it.</div>${d.length?`<ul class="list">${d.map(x=>`<li class="item"><span class="grow">${esc(dlabel(x))}</span><b>RM1 = NT$${Number(RATES[x].rate).toFixed(3)}</b></li>`).join('')}</ul>`:'<div class="empty">No rates loaded yet — using RM1 = NT$7.9 for now.</div>'}<div class="row" style="margin-top:14px"><span class="grow"></span><button class="btn" id="sX">Done</button></div>`;
+  sheet.classList.add('on');$('#sX').onclick=close}
+function budSheet(){open(`<h3>Trip budget</h3><div class="f"><label for="bb">Budget in RM (0 to turn off)</label><input id="bb" type="number" inputmode="decimal" min="0" value="${cfg.budget||''}"></div><div class="note">Shown in whichever currency you pick at the top.</div>`,
+  ()=>{cfg.budget=parseFloat(v('bb'))||0;saveCfg()})}
+
+/* events */
+document.querySelectorAll('.cur button').forEach(b=>b.onclick=()=>{cfg.show=b.dataset.c;saveCfg()});
+$('#rateBtn').onclick=rateSheet;
+$('#addExp').onclick=()=>expSheet();
+document.querySelectorAll('#phSeg button').forEach(b=>b.onclick=()=>{PH=b.dataset.p;try{localStorage.setItem('tw-ph',PH)}catch(e){}render()});
+$('#addSch').onclick=()=>schSheet();
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.v;document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+tab));scrollTo(0,0);try{localStorage.setItem('tw-tab',tab)}catch(e){}});
+for(const k in LISTS){const L=LISTS[k];
+  $('#'+L.el+'Q').oninput=e=>{L.q=e.target.value.trim();renderList(k)};
+  document.querySelectorAll(`.seg[data-l="${k}"] button`).forEach(b=>b.onclick=()=>{L.f=b.dataset.f;renderList(k)});
+  $('#'+L.el+'List').addEventListener('toggle',e=>{const s=e.target.dataset&&e.target.dataset.shop;if(s==null||L.q)return;if(e.target.open)L.open.delete(s);else L.open.add(s)},true);
+  document.querySelector(`[data-add="${k}"]`).onclick=()=>drSheet(k)}
+document.body.addEventListener('click',e=>{const t=e.target.closest('[data-ee],[data-dt],[data-de],[data-day],[data-se],#bud');if(!t)return;
+  if(t.id==='bud')return budSheet();
+  if(t.dataset.ee)return expSheet(items[t.dataset.ee]);
+  if(t.dataset.dt){const id=t.dataset.dt;if(id[0]==='k'||id[0]==='g'){return items[id]?del(id):put({id,t:id[0],done:true})}const d=items[id];return put({...d,done:!d.done})}
+  if(t.dataset.de){const it=items[t.dataset.de];return drSheet(it.t==='f'?'food':'drinks',it)}
+  if(t.dataset.day){day=t.dataset.day;render()}
+  if(t.dataset.se)return schSheet(items[t.dataset.se])});
+
+/* start */
+lsLoad();
+try{if(!localStorage.getItem('tw-trip')){cfg={...cfg,show:'MYR'};lsSave()}}catch(e){}
+if(DAYS.includes(today()))day=today();
+try{const t=localStorage.getItem('tw-tab');if(t){const b=document.querySelector(`nav.tabs button[data-v="${t}"]`);if(b)b.click()}}catch(e){}
+render();
+const startD=new Date(2027,2,6),now=new Date();const dd=Math.ceil((startD-now)/864e5);
+$('#sub').textContent='6–10 March 2027'+(dd>0?' · '+dd+' days to go':'');
+/* rate: fetch today's RM->NT$ once a day when online */
+(async()=>{const d=today();if(RATES[d]&&RATES[d].src!=='earlier')return;
+  const tries=[['https://open.er-api.com/v6/latest/MYR',j=>j.rates&&j.rates.TWD],['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/myr.json',j=>j.myr&&j.myr.twd]];
+  for(const [u,f] of tries){try{const r=await fetch(u,{cache:'no-store'});const v=Number(f(await r.json()));if(v>0){RATES[d]={rate:v,src:u.split('/')[2]};try{localStorage.setItem('tw-rates',JSON.stringify(RATES))}catch(e){}render();return}}catch(e){}}})();
+/* backup / restore */
+$('#bkOut').onclick=()=>{const txt=JSON.stringify({items,cfg,rates:RATES});
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='taipei-trip-backup-'+today()+'.json';a.click()}catch(e){}
+  pane.innerHTML=`<h3>Back up data</h3><div class="note f">A backup file was saved to your downloads. You can also copy this text and keep it somewhere safe, like a note to yourself.</div><textarea class="bkt" id="bkT" readonly>${esc(txt)}</textarea><div class="row" style="margin-top:14px"><span class="grow"></span><button class="btn ghost" id="bkC">Copy</button><button class="btn" id="sX">Done</button></div>`;
+  sheet.classList.add('on');$('#sX').onclick=close;$('#bkC').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('#bkC').textContent='Copied'}catch(e){$('#bkT').select()}}};
+$('#bkIn').onclick=()=>{open(`<h3>Restore backup</h3><div class="f"><label for="bkF">Pick a backup file</label><input id="bkF" type="file" accept=".json,application/json"></div><div class="f"><label for="bkP">Or paste backup text</label><textarea class="bkt" id="bkP"></textarea></div><div class="note">This replaces what is saved on this phone now.</div>`,
+  ()=>{const t=pane.querySelector('#bkP').value.trim();if(!t)return false;try{const j=JSON.parse(t);if(!j.items)throw 0;items=j.items;cfg={...cfg,...j.cfg};if(j.rates)Object.assign(RATES,j.rates);try{localStorage.setItem('tw-rates',JSON.stringify(RATES))}catch(e){}lsSave();render();setStatus('Backup restored.')}catch(e){pane.querySelector('#bkP').focus();return false}});
+  pane.querySelector('#bkF').onchange=async e=>{const f=e.target.files[0];if(f)pane.querySelector('#bkP').value=await f.text()}};
+/* offline + auto update */
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{r.update();r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='activated'&&had)setStatus('App updated. It will show the new version next time you open it.')})})}).catch(()=>{})}
+}
+</script>
+</body>
+</html>
