@@ -1,5 +1,5 @@
 // Network first, so every opening gets the newest version; cached copy when offline.
-const C='taipei-trip-v1';
+const C="taipei-trip-v2";
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icon-192.png'])))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);

@@ -351,6 +351,7 @@ const dlabel=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)
 let RATES={"2026-12-06": {"rate": 7.8926, "src": "earlier"}, "2026-12-07": {"rate": 7.9261, "src": "earlier"}, "2026-12-08": {"rate": 7.9676, "src": "earlier"}, "2026-12-10": {"rate": 7.9583, "src": "earlier"}, "2026-12-11": {"rate": 7.9453, "src": "earlier"}, "2026-12-12": {"rate": 7.9216, "src": "earlier"}, "2026-12-13": {"rate": 7.9216, "src": "earlier"}, "2026-12-14": {"rate": 7.9216, "src": "earlier"}, "2026-12-15": {"rate": 7.9081, "src": "earlier"}, "2026-12-16": {"rate": 7.9286, "src": "earlier"}, "2026-12-17": {"rate": 7.8996, "src": "earlier"}, "2026-12-18": {"rate": 7.9255, "src": "earlier"}, "2026-12-19": {"rate": 7.9364, "src": "earlier"}};try{Object.assign(RATES,JSON.parse(localStorage.getItem('tw-rates')||'{}'))}catch(e){}
 const rdates=()=>Object.keys(RATES).sort();
 const latest=()=>{const d=rdates();return d.length?{date:d[d.length-1],...RATES[d[d.length-1]]}:{date:'',rate:7.9,src:''}};
+const exact=d=>!!(RATES[d]&&RATES[d].src!=='earlier');
 const rateFor=date=>{const d=rdates();if(!d.length)return 7.9;let best=null;for(const x of d){if(x<=date)best=x}return RATES[best||d[0]].rate};
 const conv=(a,c,to,date)=>{const r=date?rateFor(date):latest().rate;const t=c==='TWD'?a:a*r;return to==='TWD'?t:t/r};
 const cx=(e,to)=>conv(e.amt,e.cur,to,e.date);
@@ -361,7 +362,7 @@ const list=t=>Object.values(items).filter(x=>x.t===t);
 /* storage: per-person private db, falls back to this browser */
 function lsSave(){try{localStorage.setItem('tw-trip',JSON.stringify({items,cfg}))}catch(e){}}
 function lsLoad(){try{const j=JSON.parse(localStorage.getItem('tw-trip')||'null');if(j){items=j.items||{};cfg={...cfg,...j.cfg}}}catch(e){}}
-async function put(o){items[o.id]=o;render();if(col){try{await col.doc(o.id).set(o)}catch(e){setStatus('Could not save to your account — kept on this device.')}}lsSave()}
+async function put(o){items[o.id]=o;render();if(o.t==='e'&&typeof syncRates==='function'&&!exact(o.date))setTimeout(syncRates,0);if(col){try{await col.doc(o.id).set(o)}catch(e){setStatus('Could not save to your account — kept on this device.')}}lsSave()}
 async function del(id){delete items[id];render();if(col){try{await col.doc(id).delete()}catch(e){}}lsSave()}
 async function saveCfg(){render();if(col){try{await col.doc('cfg').set({...cfg,id:'cfg',t:'cfg'})}catch(e){}}lsSave()}
 function setStatus(s){$('#status').textContent=s}
@@ -404,7 +405,7 @@ function render(){
   for(const p of ['trip','pre']){const xs=ex.filter(e=>phOf(e)===p);if(!xs.length)continue;let last='';
   h+=`<div class="phh"><span>${PHN[p]}</span><span>${fmt(sumS(xs),S)}</span></div>`;
   for(const e of xs){if(e.date!==last){h+=`<div class="day">${esc(dlabel(e.date))} · ${fmt(sumS(xs.filter(x=>x.date===e.date)),S)}</div>`;last=e.date}
-    h+=`<div class="item"><div class="grow"><div class="row" style="gap:6px"><span class="tag">${esc(e.cat)}</span><b>${esc(e.note||e.cat)}</b></div></div><div class="amt">${fmt(cx(e,S),S)}<small>${fmt(e.amt,e.cur)} paid${e.cur==='TWD'?' · @'+rateFor(e.date).toFixed(3):''}</small></div><button class="edit" data-ee="${esc(e.id)}" aria-label="Edit">Edit</button></div>`}}
+    h+=`<div class="item"><div class="grow"><div class="row" style="gap:6px"><span class="tag">${esc(e.cat)}</span><b>${esc(e.note||e.cat)}</b></div></div><div class="amt">${fmt(cx(e,S),S)}<small>${fmt(e.amt,e.cur)} paid${' · @'+rateFor(e.date).toFixed(3)+(exact(e.date)?'':' (est.)')}</small></div><button class="edit" data-ee="${esc(e.id)}" aria-label="Edit">Edit</button></div>`}}
   $('#expList').innerHTML=h||`<div class="empty">${PH==='all'?'Tap “Add expense” to log your first spend.':'No '+PHN[PH].toLowerCase()+' expenses yet.'}</div>`;
   /* checklists */
   for(const k in LISTS)renderList(k);
@@ -439,7 +440,7 @@ function expSheet(e){const n=!e;let p=e?phOf(e):(PH!=='all'?PH:(today()<DAYS[0]?
   ()=>{const a=parseFloat(v('xa'));if(!(a>0)){pane.querySelector('#xa').focus();return false}
     put({...e,id:e.id||nid('e'),t:'e',amt:a,cur:v('xc'),cat:v('xk'),date:v('xd')||today(),ph:p,note:v('xn'),ts:e.ts||new Date().toISOString()})},
   n?null:()=>del(e.id));
-  const upd=()=>{const a=parseFloat(v('xa'))||0,c=v('xc'),dt=v('xd')||today();pane.querySelector('#xconv').textContent=a?'= '+fmt(conv(a,c,other(c),dt),other(c))+' at RM1 = NT$'+rateFor(dt).toFixed(3):''};pane.querySelector('#xd').onchange=upd;
+  const upd=()=>{const a=parseFloat(v('xa'))||0,c=v('xc'),dt=v('xd')||today();pane.querySelector('#xconv').textContent=a?'= '+fmt(conv(a,c,other(c),dt),other(c))+' at RM1 = NT$'+rateFor(dt).toFixed(3)+(exact(dt)?' (rate on that day)':' (estimate until that day\'s rate loads)'):''};pane.querySelector('#xd').onchange=upd;
   pane.querySelector('#xa').oninput=upd;pane.querySelector('#xc').onchange=upd;upd();
   const xd=pane.querySelector('#xd');
   const showPh=()=>pane.querySelectorAll('#xph button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));showPh();
@@ -464,7 +465,7 @@ function schSheet(s){const n=!s;s=s||{date:day,time:'',title:'',place:'',note:''
   n?null:()=>del(s.id))}
 
 function rateSheet(){const d=rdates().slice(-10).reverse();
-  pane.innerHTML=`<h3>Exchange rate</h3><div class="note f">Updated automatically each day you open the app online. Each expense converts at the rate of the day you spent it.</div>${d.length?`<ul class="list">${d.map(x=>`<li class="item"><span class="grow">${esc(dlabel(x))}</span><b>RM1 = NT$${Number(RATES[x].rate).toFixed(3)}</b></li>`).join('')}</ul>`:'<div class="empty">No rates loaded yet — using RM1 = NT$7.9 for now.</div>'}<div class="row" style="margin-top:14px"><span class="grow"></span><button class="btn" id="sX">Done</button></div>`;
+  pane.innerHTML=`<h3>Exchange rate</h3><div class="note f">Mid-market rate for each day, saved automatically every day. Each expense converts at the rate of the exact day you spent it. Your bank or money changer may charge a little more.</div>${d.length?`<ul class="list">${d.map(x=>`<li class="item"><span class="grow">${esc(dlabel(x))}</span><b>RM1 = NT$${Number(RATES[x].rate).toFixed(3)}</b></li>`).join('')}</ul>`:'<div class="empty">No rates loaded yet — using RM1 = NT$7.9 for now.</div>'}<div class="row" style="margin-top:14px"><span class="grow"></span><button class="btn" id="sX">Done</button></div>`;
   sheet.classList.add('on');$('#sX').onclick=close}
 function budSheet(){open(`<h3>Trip budget</h3><div class="f"><label for="bb">Budget in RM (0 to turn off)</label><input id="bb" type="number" inputmode="decimal" min="0" value="${cfg.budget||''}"></div><div class="note">Shown in whichever currency you pick at the top.</div>`,
   ()=>{cfg.budget=parseFloat(v('bb'))||0;saveCfg()})}
@@ -497,10 +498,22 @@ try{const t=localStorage.getItem('tw-tab');if(t){const b=document.querySelector(
 render();
 const startD=new Date(2027,2,6),now=new Date();const dd=Math.ceil((startD-now)/864e5);
 $('#sub').textContent='6–10 March 2027'+(dd>0?' · '+dd+' days to go':'');
-/* rate: fetch today's RM->NT$ once a day when online */
-(async()=>{const d=today();if(RATES[d]&&RATES[d].src!=='earlier')return;
-  const tries=[['https://open.er-api.com/v6/latest/MYR',j=>j.rates&&j.rates.TWD],['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/myr.json',j=>j.myr&&j.myr.twd]];
-  for(const [u,f] of tries){try{const r=await fetch(u,{cache:'no-store'});const v=Number(f(await r.json()));if(v>0){RATES[d]={rate:v,src:u.split('/')[2]};try{localStorage.setItem('tw-rates',JSON.stringify(RATES))}catch(e){}render();return}}catch(e){}}})();
+/* rates: the mid-market RM->NT$ rate for each exact day */
+const saveRates=()=>{try{localStorage.setItem('tw-rates',JSON.stringify(RATES))}catch(e){}};
+async function getJson(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw 0;return r.json()}
+async function fetchDay(d){/* d = YYYY-MM-DD, or 'latest' */
+  for(const u of ['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@'+d+'/v1/currencies/myr.min.json','https://'+d+'.currency-api.pages.dev/v1/currencies/myr.min.json']){
+    try{const j=await getJson(u);const v=Number(j.myr&&j.myr.twd);if(v>0&&j.date){RATES[j.date]={rate:v,src:'fawazahmed0 currency-api'};return j.date}}catch(e){}}
+  return null}
+let syncing=false;
+async function syncRates(){if(syncing||!navigator.onLine)return;syncing=true;
+  try{try{const j=await getJson('rates.json');for(const [d,v] of Object.entries(j))if(v>0)RATES[d]={rate:Number(v),src:'daily log'}}catch(e){}
+    const t=today();if(!exact(t)){const got=await fetchDay('latest');if(got!==t)await fetchDay(t)}
+    const need=[...new Set(list('e').map(e=>e.date))].filter(d=>d&&d<=t&&!exact(d)).sort();
+    for(const d of need)await fetchDay(d);
+    saveRates();render()}finally{syncing=false}}
+syncRates();addEventListener('online',syncRates);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncRates()});
 /* backup / restore */
 $('#bkOut').onclick=()=>{const txt=JSON.stringify({items,cfg,rates:RATES});
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='taipei-trip-backup-'+today()+'.json';a.click()}catch(e){}
