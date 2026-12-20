@@ -128,6 +128,11 @@ nav.tabs button.on{color:var(--red2)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chips button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:700}
 .fr{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.fr:first-child{border-top:0}.fr b{white-space:nowrap}
 .seg{flex-wrap:wrap}
+.top{font-size:11px;font-weight:800;color:#fff;background:var(--pink);border-radius:999px;padding:1px 7px;margin-left:6px;white-space:nowrap}
+details.how summary{cursor:pointer;font-weight:800;list-style:none;min-height:28px}details.how summary::-webkit-details-marker{display:none}
+details.how dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:12px 0 0;font-size:15px}details.how dt{font-weight:800;white-space:nowrap}details.how dd{margin:0;color:var(--mute)}
+.tp{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}.tp:first-of-type{border-top:0}
+.tp .why{font-size:13px;color:var(--mute)}
 .pay{font-size:12px;font-weight:700;color:var(--mute);margin-left:2px}
 .status{font-size:12px;color:var(--mute);text-align:center;margin:8px 0 0}
 .bk{display:flex;gap:8px;justify-content:center;margin:6px 0 0}
@@ -157,6 +162,8 @@ textarea.bkt{font-size:13px;font-family:ui-monospace,monospace;min-height:140px}
     <div class="big" id="drCount">0 / 0</div>
     <div class="meter"><i id="drMeter" style="width:0"></i></div>
   </div>
+  <div class="card"><div class="lbl" style="margin-bottom:4px">Top 5 must-try</div><div id="topList"></div></div>
+  <details class="card how"><summary>How to order: sugar, ice and toppings ›</summary><dl id="howList"></dl></details>
   <div class="card">
     <input id="drQ" type="search" placeholder="Search drink or shop" aria-label="Search">
     <div class="row" style="margin-top:10px"><span class="seg" data-l="drinks" role="group" aria-label="Filter"><button data-f="all" class="on">All</button><button data-f="todo">To try</button><button data-f="done">Tried</button></span><span class="grow"></span><button class="btn sm" data-add="drinks">+ Add</button></div>
@@ -187,6 +194,11 @@ textarea.bkt{font-size:13px;font-family:ui-monospace,monospace;min-height:140px}
 * 大人的可可拿鐵
 * 可可脆片莎莎
 * 紅玉（推測）
+* 桑莓紅玉
+* 菊花茶
+* 蜜魯
+* 冬片仔 無糖少冰
+* 杏仁凍冬片
 50嵐
 * 混珠紅茶拿鐵 三分糖
 * 紅茶拿鐵 加珍珠 溫 三分糖
@@ -196,6 +208,7 @@ textarea.bkt{font-size:13px;font-family:ui-monospace,monospace;min-height:140px}
 * 重焙烏龍拿鐵 加波霸
 * 奶綠 加珍珠
 * 珍珠奶茶
+* 波霸奶茶 一分糖
 一沐日
 * 草仔粿奶茶
 * 蕎麥鮮奶茶 無糖去冰 加雙粉
@@ -205,9 +218,13 @@ textarea.bkt{font-size:13px;font-family:ui-monospace,monospace;min-height:140px}
 * 糯米香茶 加粉粿 無糖微冰
 * 芝士奶蓋烏龍綠 加琥珀珍珠 無糖微冰
 * 油切蕎麥
+* 牡丹高山青 加粉粿
+* 桂花烏龍 加粉粿
+* 桂花檸檬 加粉粿
 大茗
 * 烤糖蕎麥凍奶青
 * 酪梨奶蓋
+* 蘋果玉露青
 麻古茶坊
 * 百香雙Q果 加話梅 一分糖微冰
 * 橙香紅萱 一分糖微冰 不加梅子
@@ -221,6 +238,8 @@ textarea.bkt{font-size:13px;font-family:ui-monospace,monospace;min-height:140px}
 * 焙烏龍
 * 輕烏龍奶蓋 一分糖去冰
 * 熱烏龍奶茶
+* 奶蓋阿華田
+* 無糖烏龍 加黃金珍珠
 珍煮丹
 * 西瓜烏龍 無糖去冰 加珍珠
 * 黑糖珍珠鮮奶
@@ -228,12 +247,17 @@ textarea.bkt{font-size:13px;font-family:ui-monospace,monospace;min-height:140px}
 * 芋頭鮮奶
 * 仙草鮮奶
 * 桂香原片青 加珍珠
+* 珍珠鮮奶
 茶湯會
 * 鐵觀音珍珠鮮奶茶
 * 蔗香紅 無糖少冰 加珍珠
+* 普洱拿鐵 一分糖 加珍珠
+* 豆漿奶茶 最少糖
 可不可熟成紅茶
 * 茶花烏龍梅 加春梅凍
 * 紅烏龍茶王歐蕾
+* 熟成冷露 加水玉
+* 春芽冷露 加白玉
 CoCo都可
 * 珍珠奶茶 半糖少冰
 * 粉角奶茶 微糖微冰
@@ -249,22 +273,33 @@ CoCo都可
 * 波霸紅茶拿鐵 無糖去冰
 COMEBUY
 * 嗨神奶茶 加雙Q一號
+* 蘋果冰茶 無糖
+* 雙Q奶茶 無糖
 老賴紅茶
 * 招牌奶茶
 * 豆香紅茶
+* 豆乳紅茶 0.5分糖
 茶魔
 * 山楂烏龍
 上宇林
 * 鐵觀音鮮奶茶 加粉角
+* 粉角綠
+* 葡萄柚青茶
 五桐號
 * 手沖泰奶
 茶的魔手
 * 青梅清 微微
+* 藍莓凍奶茶 要奶精
+* 布丁奶茶
+* 山楂烏龍
+* 普洱鮮奶
 八曜和茶
 * 茉心極韻白奶茶
 坪林手
 * 桂花烏龍茶
 * 桂花拿鐵
+* 桂花烏龍拿鐵
+* 伯爵拿鐵 加厚
 7-ELEVEN
 * 黑糖珍珠鮮奶茶
 御典茶
@@ -274,6 +309,7 @@ COMEBUY
 * 無糖普洱奶茶 加珍珠
 金聯發
 * 黑糖龍馥拿鐵
+* 龍馥拿鐵 黑糖
 鹽埕 綜合茶
 * 綜合茶
 喜道 Start Tea
@@ -296,6 +332,7 @@ COMEBUY
 * 魔力鮮奶茶 微微
 老爹紅茶
 * 豆漿紅茶 加粉角
+* 粉角紅茶牛奶 一分糖微冰
 茶海
 * 仙草饌拿鐵
 木木三
@@ -310,6 +347,77 @@ COMEBUY
 * 招牌
 阿美古早味紅茶
 * 古早味紅茶
+龜記
+* 蜜桃烏龍 一分糖微冰
+* 蘋果紅萱 無糖
+* 紅柚翡翠
+發發
+* 黑糖粉粿焙金萱奶茶
+希望奶茶 · 高雄
+* 奶茶 加粉角
+旗山老街 清冰 · 高雄 旗山
+* 清冰紅茶 無糖
+香茗 · 高雄 鹽埕總店・棧貳庫
+* 鮮奶茶
+* 茶香霜淇淋
+真愛台灣紅茶 · 高雄 富國路
+* 超級梅子綠
+牛乳大王 · 高雄・屏東
+* 木瓜牛奶
+* 酪梨牛奶 加布丁
+十二韻
+* 蜂蜜檸檬 微糖去冰 料加到滿
+炎伯紅茶冰 · 台中忠孝夜市附近
+* 水果系列
+樂華天下 · 新北永和樂華夜市
+* 蜜香紅茶鮮奶茶 微糖 加珍珠
+* 紅玉紅茶鮮奶茶 加珍珠
+* 梅子綠茶 微糖微冰
+瀚茶坊 · 台北士林夜市
+* 烏龍鮮奶 微糖微冰
+高記茶莊 · 台北北投
+* 無憂茶
+* 仙草奶凍
+品 PIN THÉ SAVOR · 台北大稻埕
+* 手刷鐵觀音抹茶拿鐵
+* 台東紅烏龍拿鐵
+木衛二 · 台北・台中
+* 午夜藍伯爵鮮乳茶那堤
+* 焙紅鮮乳茶那堤
+約翰紅茶 · 台北・台中
+* 雨果那堤
+季緣 · 台北・台中
+* 水蜜桃青韻茶王
+青山
+* 水蜜桃夏青
+橘子工坊 · 台北
+* 3C葡萄柚咕溜綠茶 去冰 微糖
+杜芳子
+* 回憶的味道
+鶴茶樓
+* 藝伎紅茶 無糖
+大苑子
+* 水果茶
+飲冰室茶集
+* 紅奶茶・綠奶茶
+炎術 · 南投 埔里
+* 果汁
+不限店家
+* 甘蔗清茶 半糖正常冰
+青山茶行 · 台南中西區民生路
+* 琥珀冰磚奶 加桂花紅茶凍
+Blike
+* 旨拿鐵 一分糖
+UG
+* 招牌
+60茶 · 台北 赤峰街
+* 茶丸奶茶
+* 雪檬龍
+* 鮮奶茶
+特好喝
+* 仙草
+拉拉熊
+* 招牌
 </script>
 
 <section class="view" id="v-conv">
@@ -359,6 +467,12 @@ const LISTS={
   drinks:{pre:'k',ct:'d',el:'dr',data:parse('drinkData','k'),noun:'drink',place:'Shop',placeEx:'e.g. 50嵐',nameEx:'e.g. 珍珠奶茶',optL:'Sugar, ice, toppings',optEx:'e.g. 半糖少冰 加珍珠',none:'Your drinks list is empty.',first:'go get your first cup!',f:'all',q:'',open:null},
   food:{pre:'g',ct:'f',el:'fd',data:parse('foodData','g'),noun:'food',place:'Place / stall',placeEx:'e.g. 寧夏夜市',nameEx:'e.g. 蚵仔煎',optL:'Notes',optEx:'e.g. 少辣, must try',none:'Your food list is empty for now — tap “+ Add” to start, or send your list to Claude to load it in.',first:'time to eat!',f:'all',q:'',open:null}};
 const SHOPS=LISTS.drinks.data;
+const TOP=[['大茗','烤糖蕎麥凍奶青','Most-liked comment in the whole guide (89 likes)'],['50嵐','混珠紅茶拿鐵','3 people picked this exact drink. 50嵐 has the most bubble tea fans'],['一沐日','草仔粿奶茶','3 people picked it. Mugwort rice cake milk tea, only in Taiwan'],['烏弄','蜜魯','Unusual drink from the most-recommended shop, 3 picks'],['先喝道','玫瑰奶茶','Called "a taste you can\'t get back home"']];
+const topOf=(shop,name)=>TOP.findIndex(t=>t[0]===shop&&t[1]===name);
+const HOW=[['無糖','No sugar'],['一分糖','About 10% sugar, the most popular choice'],['微糖','Slightly sweet, 20 to 30% depending on the shop'],['半糖 / 少糖','50% / 70% sugar'],['去冰 / 微冰 / 少冰','No ice / a little ice / less ice'],['溫 / 熱','Warm / hot'],['微微','Short for 微糖微冰, slightly sweet with a little ice'],['珍珠 / 波霸 / 混珠','Small pearls / big pearls / both mixed. 50嵐 will ask which size'],['粉粿 / 粉角','Soft chewy jelly / chewy jelly cubes'],['拿鐵 · 鮮奶','Made with fresh milk'],['奶茶 · 奶精','Usually creamer milk tea. For fresh milk, order 鮮奶茶 or 紅茶拿鐵 (names vary by shop)'],['奶蓋','Milk foam (cheese foam) on top']];
+function renderTop(){if(!$('#howList').innerHTML)$('#howList').innerHTML=HOW.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
+  $('#topList').innerHTML=TOP.map(([shop,name,why],i)=>{const s=SHOPS.find(x=>x.shop===shop),d=s&&s.drinks.find(x=>x.name===name);if(!d)return '';const done=!!items[d.id];
+  return `<div class="tp${done?' done':''}"><button class="chk${done?' on':''}" data-dt="${esc(d.id)}" aria-label="Mark ${esc(name)} tried">${done?'✓':''}</button><div><div class="nm"><b>${i+1}. ${esc(name)}</b> <span class="opt">${esc(shop)}${d.opt?' · '+esc(d.opt):''}</span></div><div class="why">${esc(why)}</div></div></div>`}).join('')}
 let items={};let cfg={rate:7.9,show:'TWD',budget:0};
 let tab='spend',day=DAYS[0],db=null,col=null,useLocal=false;
 const $=s=>document.querySelector(s);
@@ -389,7 +503,7 @@ async function del(id){delete items[id];render();if(col){try{await col.doc(id).d
 async function saveCfg(){render();if(col){try{await col.doc('cfg').set({...cfg,id:'cfg',t:'cfg'})}catch(e){}}lsSave()}
 function setStatus(s){$('#status').textContent=s}
 
-function renderList(k){const L=LISTS[k],el=L.el;
+function renderList(k){const L=LISTS[k],el=L.el;if(k==='drinks')renderTop();
   const groups=L.data.map(s=>({shop:s.shop,drinks:s.drinks.map(d=>({...d,done:!!items[d.id]}))}));
   for(const d of list(L.ct).sort((a,b)=>(a.ts||'').localeCompare(b.ts||''))){const sh=(d.shop||'').trim()||'My additions';let g=groups.find(x=>x.shop===sh);if(!g){g={shop:sh,drinks:[]};groups.push(g)}
     const i=(d.name||'').indexOf(' ');g.drinks.push({id:d.id,name:d.opt!=null?d.name:(i>0?d.name.slice(0,i):d.name),opt:d.opt!=null?d.opt:(i>0?d.name.slice(i+1):''),done:!!d.done,mine:L.data.length?1:0})}
@@ -402,7 +516,7 @@ function renderList(k){const L=LISTS[k],el=L.el;
     const sm=g.shop.toLowerCase().includes(q);
     const show=g.drinks.filter(d=>(L.f==='all'||(L.f==='done')===d.done)&&(!q||sm||(d.name+' '+d.opt).toLowerCase().includes(q)));
     if(!show.length)continue;
-    dh+=`<details class="shop${gdn===gd?' all':''}" data-shop="${esc(g.shop)}" data-l="${k}"${!L.open.has(g.shop)||q?' open':''}><summary><span>${esc(g.shop)}</span><span class="ct">${gdn}/${gd}</span></summary><ul class="list">${show.map(d=>`<li class="item${d.done?' done':''}"><button class="chk${d.done?' on':''}" data-dt="${esc(d.id)}" aria-label="Mark ${esc(d.name)} tried">${d.done?'✓':''}</button><div class="grow"><div class="nm"><b>${esc(d.name)}</b>${d.mine?'<span class="mine">added</span>':''}</div>${d.opt?`<div class="opt">${esc(d.opt)}</div>`:''}</div>${d.id[0]===L.ct?`<button class="edit" data-de="${esc(d.id)}">Edit</button>`:''}</li>`).join('')}</ul></details>`}
+    dh+=`<details class="shop${gdn===gd?' all':''}" data-shop="${esc(g.shop)}" data-l="${k}"${!L.open.has(g.shop)||q?' open':''}><summary><span>${esc(g.shop)}</span><span class="ct">${gdn}/${gd}</span></summary><ul class="list">${show.map(d=>`<li class="item${d.done?' done':''}"><button class="chk${d.done?' on':''}" data-dt="${esc(d.id)}" aria-label="Mark ${esc(d.name)} tried">${d.done?'✓':''}</button><div class="grow"><div class="nm"><b>${esc(d.name)}</b>${k==='drinks'&&topOf(g.shop,d.name)>=0?'<span class="top">Top 5</span>':''}${d.mine?'<span class="mine">added</span>':''}</div>${d.opt?`<div class="opt">${esc(d.opt)}</div>`:''}</div>${d.id[0]===L.ct?`<button class="edit" data-de="${esc(d.id)}">Edit</button>`:''}</li>`).join('')}</ul></details>`}
   $('#'+el+'List').innerHTML=dh||`<div class="card empty">${!all.length?esc(L.none):q?'Nothing matches “'+esc(L.q)+'”.':L.f==='done'?'Nothing ticked off yet — '+L.first:'All tried. Legend.'}</div>`}
 function render(){
   document.querySelectorAll('.cur button').forEach(b=>b.classList.toggle('on',b.dataset.c===cfg.show));
