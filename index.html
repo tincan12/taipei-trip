@@ -108,7 +108,7 @@ details.shop .list{border-top:1px solid var(--line)}
 .sch .tm{font-size:20px;font-weight:800;color:var(--red2);white-space:nowrap;line-height:1.2}
 .sch a{color:var(--jade);font-size:14px;font-weight:700}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
-nav.tabs button{flex:1;max-width:200px;border:0;background:none;padding:8px 4px;font-weight:700;font-size:13px;color:var(--mute);min-height:52px;display:grid;justify-items:center;gap:2px}
+nav.tabs button{flex:1;max-width:200px;border:0;background:none;padding:8px 2px;font-weight:700;font-size:13px;color:var(--mute);min-height:52px;display:grid;justify-items:center;gap:2px}
 nav.tabs button svg{width:22px;height:22px}
 nav.tabs button.on{color:var(--red2)}
 .sheet{position:fixed;inset:0;background:rgba(17,14,40,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
@@ -122,6 +122,12 @@ nav.tabs button.on{color:var(--red2)}
 .phh{display:flex;gap:10px;justify-content:space-between;font-weight:800;font-size:17px;margin:18px 0 2px;padding-top:14px;border-top:2px solid var(--line)}
 .phh:first-child{border-top:0;margin-top:0;padding-top:0}
 .phh span:last-child{color:var(--red2);white-space:nowrap}
+.conv input{font-size:28px;font-weight:800;min-height:60px}
+.conv .cc{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end}
+.conv .sw{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-size:20px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chips button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:700}
+.fr{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.fr:first-child{border-top:0}.fr b{white-space:nowrap}
+.pay{font-size:12px;font-weight:700;color:var(--mute);margin-left:2px}
 .status{font-size:12px;color:var(--mute);text-align:center;margin:8px 0 0}
 .bk{display:flex;gap:8px;justify-content:center;margin:6px 0 0}
 .bk button{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;min-height:44px;padding:0 8px}
@@ -305,6 +311,16 @@ COMEBUY
 * 古早味紅茶
 </script>
 
+<section class="view" id="v-conv">
+  <div class="card conv">
+    <div class="cc"><div><label for="cvT">NT$ TWD</label><input id="cvT" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div><button class="sw" id="cvSw" aria-label="Clear">×</button><div><label for="cvM">RM MYR</label><input id="cvM" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div></div>
+    <div class="note" id="cvRate" style="margin-top:8px"></div>
+    <div class="chips" id="cvChips"></div>
+  </div>
+  <div class="card"><div class="lbl" style="margin-bottom:4px">What it really costs you</div><div id="cvFees"></div></div>
+  <button class="btn" style="width:100%" id="cvAdd">+ Add as expense</button>
+</section>
+
 <section class="view" id="v-plan">
   <div class="days" id="days" role="tablist" aria-label="Trip days"></div>
   <div class="card" style="margin-top:12px">
@@ -321,6 +337,7 @@ COMEBUY
   <button data-v="spend" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Expenses</button>
   <button data-v="drinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1.5 13h-9z"/><path d="M12 8l3-6"/><circle cx="10" cy="17" r="1"/><circle cx="14" cy="15" r="1"/></svg>Drinks</button>
   <button data-v="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M9 4l2 8M15 3l-2 9"/></svg>Food</button>
+  <button data-v="conv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Convert</button>
   <button data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule</button>
 </nav>
 
@@ -354,7 +371,11 @@ const latest=()=>{const d=rdates();return d.length?{date:d[d.length-1],...RATES[
 const exact=d=>!!(RATES[d]&&RATES[d].src!=='earlier');
 const rateFor=date=>{const d=rdates();if(!d.length)return 7.9;let best=null;for(const x of d){if(x<=date)best=x}return RATES[best||d[0]].rate};
 const conv=(a,c,to,date)=>{const r=date?rateFor(date):latest().rate;const t=c==='TWD'?a:a*r;return to==='TWD'?t:t/r};
-const cx=(e,to)=>conv(e.amt,e.cur,to,e.date);
+const PAYS=['Cash','Debit card','TNG Visa'],DEF_FEES={'Debit card':1,'TNG Visa':0};
+const cardFee=p=>{const f=(cfg.fees||{})[p];return f!=null?f:(DEF_FEES[p]||0)};
+const feePct=e=>e.cur==='TWD'&&e.pay&&e.pay!=='Cash'?(e.fee!=null?e.fee:cardFee(e.pay)):0;
+const cx=(e,to)=>conv(e.amt*(1+feePct(e)/100),e.cur,to,e.date);
+const feeX=(e,to)=>conv(e.amt*feePct(e)/100,e.cur,to,e.date);
 const fmt=(a,c)=>c==='TWD'?'NT$'+Math.round(a).toLocaleString('en'):'RM'+a.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
 const other=c=>c==='TWD'?'MYR':'TWD';
 const list=t=>Object.values(items).filter(x=>x.t===t);
@@ -393,7 +414,7 @@ function render(){
   const tot=sumS(allEx),totO=allEx.reduce((s,e)=>s+cx(e,O),0);
   $('#total').textContent=fmt(tot,S);
   $('#totalAlt').textContent='= '+fmt(totO,O)+' · '+allEx.length+' item'+(allEx.length===1?'':'s');
-  $('#phaseBox').innerHTML=['pre','trip'].map(p=>`<div><span class="lbl">${PHN[p]}</span><b>${fmt(sumS(allEx.filter(e=>phOf(e)===p)),S)}</b></div>`).join('');
+  $('#phaseBox').innerHTML=['pre','trip'].map(p=>`<div><span class="lbl">${PHN[p]}</span><b>${fmt(sumS(allEx.filter(e=>phOf(e)===p)),S)}</b></div>`).join('')+`<div style="grid-column:1/-1" class="row"><span class="grow"><span class="lbl">Card fees included</span><b>${fmt(allEx.reduce((s,e)=>s+feeX(e,S),0),S)}</b></span><button class="edit" id="feeBtn">Fee rates</button></div>`;
   document.querySelectorAll('#phSeg button').forEach(b=>b.classList.toggle('on',b.dataset.p===PH));
   if(cfg.budget>0){const b=conv(cfg.budget,'MYR',S),p=Math.min(100,tot/b*100);
     $('#budgetBox').innerHTML=`<div class="meter${tot>b?' over':''}"><i style="width:${p}%"></i></div><div class="row note" style="margin-top:6px"><span class="grow">${tot>b?'Over budget by '+fmt(tot-b,S):fmt(b-tot,S)+' left of '+fmt(b,S)}</span><button class="edit" id="bud">Budget</button></div>`}
@@ -405,8 +426,9 @@ function render(){
   for(const p of ['trip','pre']){const xs=ex.filter(e=>phOf(e)===p);if(!xs.length)continue;let last='';
   h+=`<div class="phh"><span>${PHN[p]}</span><span>${fmt(sumS(xs),S)}</span></div>`;
   for(const e of xs){if(e.date!==last){h+=`<div class="day">${esc(dlabel(e.date))} · ${fmt(sumS(xs.filter(x=>x.date===e.date)),S)}</div>`;last=e.date}
-    h+=`<div class="item"><div class="grow"><div class="row" style="gap:6px"><span class="tag">${esc(e.cat)}</span><b>${esc(e.note||e.cat)}</b></div></div><div class="amt">${fmt(cx(e,S),S)}<small>${fmt(e.amt,e.cur)} paid${' · @'+rateFor(e.date).toFixed(3)+(exact(e.date)?'':' (est.)')}</small></div><button class="edit" data-ee="${esc(e.id)}" aria-label="Edit">Edit</button></div>`}}
+    h+=`<div class="item"><div class="grow"><div class="row" style="gap:6px"><span class="tag">${esc(e.cat)}</span><b>${esc(e.note||e.cat)}</b>${e.pay&&e.pay!=='Cash'?`<span class="pay">${esc(e.pay)}</span>`:''}</div></div><div class="amt">${fmt(cx(e,S),S)}<small>${fmt(e.amt,e.cur)}${feePct(e)?' + '+feePct(e)+'% fee':''}${' · @'+rateFor(e.date).toFixed(3)+(exact(e.date)?'':' (est.)')}</small></div><button class="edit" data-ee="${esc(e.id)}" aria-label="Edit">Edit</button></div>`}}
   $('#expList').innerHTML=h||`<div class="empty">${PH==='all'?'Tap “Add expense” to log your first spend.':'No '+PHN[PH].toLowerCase()+' expenses yet.'}</div>`;
+  if(typeof cvUpd==='function'&&$('#cvRate'))cvUpd();
   /* checklists */
   for(const k in LISTS)renderList(k);
   /* schedule */
@@ -429,19 +451,24 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 const v=id=>pane.querySelector('#'+id).value.trim();
 const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-function expSheet(e){const n=!e;let p=e?phOf(e):(PH!=='all'?PH:(today()<DAYS[0]?'pre':'trip'));
+function expSheet(e,pre){const n=!e;let p=e?phOf(e):(PH!=='all'?PH:(today()<DAYS[0]?'pre':'trip'));
   const dflt=p==='trip'?(DAYS.includes(today())?today():DAYS[0]):today();
-  e=e||{amt:'',cur:p==='pre'?'MYR':'TWD',cat:p==='pre'?'Flights':'Food',note:'',date:dflt};
+  e=e||{amt:'',cur:p==='pre'?'MYR':'TWD',cat:p==='pre'?'Flights':'Food',note:'',date:dflt,pay:cfg.lastPay||'Cash',...(pre||{})};
   open(`<h3>${n?'Add':'Edit'} expense</h3><div class="grid2 f"><div><label for="xa">Amount</label><input id="xa" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(e.amt)}"></div><div><label for="xc">Paid in</label><select id="xc"><option value="TWD"${e.cur==='TWD'?' selected':''}>NT$ TWD</option><option value="MYR"${e.cur==='MYR'?' selected':''}>RM MYR</option></select></div></div>
+  <div class="f"><label>Paid with</label><span class="seg" id="xy" role="group" aria-label="Paid with">${PAYS.map(c=>`<button type="button" data-y="${c}">${c}</button>`).join('')}</span></div>
   <div class="note f" id="xconv"></div>
   <div class="f"><label>When</label><span class="seg" id="xph" role="group" aria-label="When"><button type="button" data-p="pre">Before trip</button><button type="button" data-p="trip">During trip</button></span></div>
   <div class="grid2 f"><div><label for="xk">Category</label><select id="xk">${CATS.map(c=>`<option${c===e.cat?' selected':''}>${c}</option>`).join('')}</select></div><div><label for="xd">Date</label><input id="xd" type="date" value="${esc(e.date)}"></div></div>
   <div class="f"><label for="xn">What was it?</label><input id="xn" value="${esc(e.note)}" placeholder="e.g. Din Tai Fung lunch, return flights"></div>`,
   ()=>{const a=parseFloat(v('xa'));if(!(a>0)){pane.querySelector('#xa').focus();return false}
-    put({...e,id:e.id||nid('e'),t:'e',amt:a,cur:v('xc'),cat:v('xk'),date:v('xd')||today(),ph:p,note:v('xn'),ts:e.ts||new Date().toISOString()})},
+    cfg.lastPay=pay;lsSave();put({...e,id:e.id||nid('e'),t:'e',amt:a,cur:v('xc'),cat:v('xk'),pay:pay,fee:v('xc')==='TWD'&&pay!=='Cash'?cardFee(pay):0,date:v('xd')||today(),ph:p,note:v('xn'),ts:e.ts||new Date().toISOString()})},
   n?null:()=>del(e.id));
-  const upd=()=>{const a=parseFloat(v('xa'))||0,c=v('xc'),dt=v('xd')||today();pane.querySelector('#xconv').textContent=a?'= '+fmt(conv(a,c,other(c),dt),other(c))+' at RM1 = NT$'+rateFor(dt).toFixed(3)+(exact(dt)?' (rate on that day)':' (estimate until that day\'s rate loads)'):''};pane.querySelector('#xd').onchange=upd;
-  pane.querySelector('#xa').oninput=upd;pane.querySelector('#xc').onchange=upd;upd();
+  let pay=e.pay||'Cash';
+  const upd=()=>{const a=parseFloat(v('xa'))||0,c=v('xc'),dt=v('xd')||today();pane.querySelectorAll('#xy button').forEach(b=>b.classList.toggle('on',b.dataset.y===pay));
+    const f=c==='TWD'&&pay!=='Cash'?cardFee(pay):0,tot=a*(1+f/100);
+    pane.querySelector('#xconv').textContent=a?(f?'+ '+f+'% card fee ('+fmt(a*f/100,c)+') = '+fmt(tot,c)+' · ':'')+'= '+fmt(conv(tot,c,other(c),dt),other(c))+' at RM1 = NT$'+rateFor(dt).toFixed(3)+(exact(dt)?' (rate on that day)':' (estimate until that day\'s rate loads)'):''};pane.querySelector('#xd').onchange=upd;
+  pane.querySelector('#xa').oninput=upd;pane.querySelector('#xc').onchange=upd;
+  pane.querySelectorAll('#xy button').forEach(b=>b.onclick=()=>{pay=b.dataset.y;upd()});upd();
   const xd=pane.querySelector('#xd');
   const showPh=()=>pane.querySelectorAll('#xph button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));showPh();
   pane.querySelectorAll('#xph button').forEach(b=>b.onclick=()=>{p=b.dataset.p;showPh();
@@ -470,6 +497,22 @@ function rateSheet(){const d=rdates().slice(-10).reverse();
 function budSheet(){open(`<h3>Trip budget</h3><div class="f"><label for="bb">Budget in RM (0 to turn off)</label><input id="bb" type="number" inputmode="decimal" min="0" value="${cfg.budget||''}"></div><div class="note">Shown in whichever currency you pick at the top.</div>`,
   ()=>{cfg.budget=parseFloat(v('bb'))||0;saveCfg()})}
 
+function feeSheet(){open(`<h3>Card fee rates</h3><div class="note f">Added on top of every NT$ expense paid by card. Paying in RM, or with cash, has no fee.</div>
+  <div class="grid2 f"><div><label for="fD">Debit card %</label><input id="fD" type="number" inputmode="decimal" step="0.01" min="0" value="${cardFee('Debit card')}"></div><div><label for="fT">TNG Visa %</label><input id="fT" type="number" inputmode="decimal" step="0.01" min="0" value="${cardFee('TNG Visa')}"></div></div>
+  <div class="note">New rates apply to expenses you add or edit from now on.</div>`,
+  ()=>{cfg.fees={'Debit card':parseFloat(v('fD'))||0,'TNG Visa':parseFloat(v('fT'))||0};saveCfg();cvUpd()})}
+/* converter */
+let cvFrom='T';
+function cvUpd(src){const r=latest().rate;if(src)cvFrom=src;
+  const T=$('#cvT'),M=$('#cvM');let t=parseFloat(T.value)||0;
+  if(cvFrom==='M'){const m=parseFloat(M.value)||0;t=m*r;if(src)T.value=m?+t.toFixed(0):''}else if(src)M.value=t?+(t/r).toFixed(2):'';
+  $('#cvRate').textContent='RM1 = NT$'+r.toFixed(3)+(latest().date?' · '+dlabel(latest().date):'')+' · NT$100 = RM'+(100/r).toFixed(2);
+  $('#cvFees').innerHTML=PAYS.map(p=>{const f=p==='Cash'?0:cardFee(p);return `<div class="fr"><span>${p}${f?' (+'+f+'%)':''}</span><b>${t?fmt(t*(1+f/100)/r,'MYR'):'—'}</b></div>`}).join('')}
+$('#cvChips').innerHTML=[50,100,200,500,1000,2000].map(n=>`<button data-n="${n}">NT$${n.toLocaleString('en')}</button>`).join('');
+$('#cvChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#cvT').value=b.dataset.n;cvUpd('T')};
+$('#cvT').oninput=()=>cvUpd('T');$('#cvM').oninput=()=>cvUpd('M');
+$('#cvSw').onclick=()=>{$('#cvT').value='';$('#cvM').value='';cvUpd('T');$('#cvT').focus()};
+$('#cvAdd').onclick=()=>{const t=parseFloat($('#cvT').value)||0;expSheet(null,t?{amt:+t.toFixed(2),cur:'TWD'}:{cur:'TWD'})};
 /* events */
 document.querySelectorAll('.cur button').forEach(b=>b.onclick=()=>{cfg.show=b.dataset.c;saveCfg()});
 $('#rateBtn').onclick=rateSheet;
@@ -482,8 +525,9 @@ for(const k in LISTS){const L=LISTS[k];
   document.querySelectorAll(`.seg[data-l="${k}"] button`).forEach(b=>b.onclick=()=>{L.f=b.dataset.f;renderList(k)});
   $('#'+L.el+'List').addEventListener('toggle',e=>{const s=e.target.dataset&&e.target.dataset.shop;if(s==null||L.q)return;if(e.target.open)L.open.delete(s);else L.open.add(s)},true);
   document.querySelector(`[data-add="${k}"]`).onclick=()=>drSheet(k)}
-document.body.addEventListener('click',e=>{const t=e.target.closest('[data-ee],[data-dt],[data-de],[data-day],[data-se],#bud');if(!t)return;
+document.body.addEventListener('click',e=>{const t=e.target.closest('[data-ee],[data-dt],[data-de],[data-day],[data-se],#bud,#feeBtn');if(!t)return;
   if(t.id==='bud')return budSheet();
+  if(t.id==='feeBtn')return feeSheet();
   if(t.dataset.ee)return expSheet(items[t.dataset.ee]);
   if(t.dataset.dt){const id=t.dataset.dt;if(id[0]==='k'||id[0]==='g'){return items[id]?del(id):put({id,t:id[0],done:true})}const d=items[id];return put({...d,done:!d.done})}
   if(t.dataset.de){const it=items[t.dataset.de];return drSheet(it.t==='f'?'food':'drinks',it)}
