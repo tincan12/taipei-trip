@@ -127,6 +127,7 @@ nav.tabs button.on{color:var(--red2)}
 .conv .sw{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-size:20px;margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chips button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:700}
 .fr{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.fr:first-child{border-top:0}.fr b{white-space:nowrap}
+.seg{flex-wrap:wrap}
 .pay{font-size:12px;font-weight:700;color:var(--mute);margin-left:2px}
 .status{font-size:12px;color:var(--mute);text-align:center;margin:8px 0 0}
 .bk{display:flex;gap:8px;justify-content:center;margin:6px 0 0}
@@ -371,7 +372,7 @@ const latest=()=>{const d=rdates();return d.length?{date:d[d.length-1],...RATES[
 const exact=d=>!!(RATES[d]&&RATES[d].src!=='earlier');
 const rateFor=date=>{const d=rdates();if(!d.length)return 7.9;let best=null;for(const x of d){if(x<=date)best=x}return RATES[best||d[0]].rate};
 const conv=(a,c,to,date)=>{const r=date?rateFor(date):latest().rate;const t=c==='TWD'?a:a*r;return to==='TWD'?t:t/r};
-const PAYS=['Cash','Debit card','TNG Visa'],DEF_FEES={'Debit card':1,'TNG Visa':0};
+const PAYS=['Cash','Hong Leong','Public Bank','TNG Visa'],DEF_FEES={'Hong Leong':2,'Public Bank':1.25,'TNG Visa':0};
 const cardFee=p=>{const f=(cfg.fees||{})[p];return f!=null?f:(DEF_FEES[p]||0)};
 const feePct=e=>e.cur==='TWD'&&e.pay&&e.pay!=='Cash'?(e.fee!=null?e.fee:cardFee(e.pay)):0;
 const cx=(e,to)=>conv(e.amt*(1+feePct(e)/100),e.cur,to,e.date);
@@ -453,7 +454,7 @@ const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 function expSheet(e,pre){const n=!e;let p=e?phOf(e):(PH!=='all'?PH:(today()<DAYS[0]?'pre':'trip'));
   const dflt=p==='trip'?(DAYS.includes(today())?today():DAYS[0]):today();
-  e=e||{amt:'',cur:p==='pre'?'MYR':'TWD',cat:p==='pre'?'Flights':'Food',note:'',date:dflt,pay:cfg.lastPay||'Cash',...(pre||{})};
+  e=e||{amt:'',cur:p==='pre'?'MYR':'TWD',cat:p==='pre'?'Flights':'Food',note:'',date:dflt,pay:PAYS.includes(cfg.lastPay)?cfg.lastPay:'Cash',...(pre||{})};
   open(`<h3>${n?'Add':'Edit'} expense</h3><div class="grid2 f"><div><label for="xa">Amount</label><input id="xa" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(e.amt)}"></div><div><label for="xc">Paid in</label><select id="xc"><option value="TWD"${e.cur==='TWD'?' selected':''}>NT$ TWD</option><option value="MYR"${e.cur==='MYR'?' selected':''}>RM MYR</option></select></div></div>
   <div class="f"><label>Paid with</label><span class="seg" id="xy" role="group" aria-label="Paid with">${PAYS.map(c=>`<button type="button" data-y="${c}">${c}</button>`).join('')}</span></div>
   <div class="note f" id="xconv"></div>
@@ -463,7 +464,7 @@ function expSheet(e,pre){const n=!e;let p=e?phOf(e):(PH!=='all'?PH:(today()<DAYS
   ()=>{const a=parseFloat(v('xa'));if(!(a>0)){pane.querySelector('#xa').focus();return false}
     cfg.lastPay=pay;lsSave();put({...e,id:e.id||nid('e'),t:'e',amt:a,cur:v('xc'),cat:v('xk'),pay:pay,fee:v('xc')==='TWD'&&pay!=='Cash'?cardFee(pay):0,date:v('xd')||today(),ph:p,note:v('xn'),ts:e.ts||new Date().toISOString()})},
   n?null:()=>del(e.id));
-  let pay=e.pay||'Cash';
+  let pay=PAYS.includes(e.pay)?e.pay:'Cash';
   const upd=()=>{const a=parseFloat(v('xa'))||0,c=v('xc'),dt=v('xd')||today();pane.querySelectorAll('#xy button').forEach(b=>b.classList.toggle('on',b.dataset.y===pay));
     const f=c==='TWD'&&pay!=='Cash'?cardFee(pay):0,tot=a*(1+f/100);
     pane.querySelector('#xconv').textContent=a?(f?'+ '+f+'% card fee ('+fmt(a*f/100,c)+') = '+fmt(tot,c)+' · ':'')+'= '+fmt(conv(tot,c,other(c),dt),other(c))+' at RM1 = NT$'+rateFor(dt).toFixed(3)+(exact(dt)?' (rate on that day)':' (estimate until that day\'s rate loads)'):''};pane.querySelector('#xd').onchange=upd;
@@ -498,9 +499,9 @@ function budSheet(){open(`<h3>Trip budget</h3><div class="f"><label for="bb">Bud
   ()=>{cfg.budget=parseFloat(v('bb'))||0;saveCfg()})}
 
 function feeSheet(){open(`<h3>Card fee rates</h3><div class="note f">Added on top of every NT$ expense paid by card. Paying in RM, or with cash, has no fee.</div>
-  <div class="grid2 f"><div><label for="fD">Debit card %</label><input id="fD" type="number" inputmode="decimal" step="0.01" min="0" value="${cardFee('Debit card')}"></div><div><label for="fT">TNG Visa %</label><input id="fT" type="number" inputmode="decimal" step="0.01" min="0" value="${cardFee('TNG Visa')}"></div></div>
+  <div class="grid2 f"><div><label for="fH">Hong Leong debit %</label><input id="fH" type="number" inputmode="decimal" step="0.01" min="0" value="${cardFee('Hong Leong')}"></div><div><label for="fP">Public Bank debit %</label><input id="fP" type="number" inputmode="decimal" step="0.01" min="0" value="${cardFee('Public Bank')}"></div><div><label for="fT">TNG Visa %</label><input id="fT" type="number" inputmode="decimal" step="0.01" min="0" value="${cardFee('TNG Visa')}"></div></div>
   <div class="note">New rates apply to expenses you add or edit from now on.</div>`,
-  ()=>{cfg.fees={'Debit card':parseFloat(v('fD'))||0,'TNG Visa':parseFloat(v('fT'))||0};saveCfg();cvUpd()})}
+  ()=>{cfg.fees={'Hong Leong':parseFloat(v('fH'))||0,'Public Bank':parseFloat(v('fP'))||0,'TNG Visa':parseFloat(v('fT'))||0};saveCfg();cvUpd()})}
 /* converter */
 let cvFrom='T';
 function cvUpd(src){const r=latest().rate;if(src)cvFrom=src;
