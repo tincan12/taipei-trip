@@ -123,9 +123,6 @@ nav.tabs button.on{color:var(--red2)}
 .phh:first-child{border-top:0;margin-top:0;padding-top:0}
 .phh span:last-child{color:var(--red2);white-space:nowrap}
 .status{font-size:12px;color:var(--mute);text-align:center;margin:8px 0 0}
-.toast{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:520px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:none;align-items:center;gap:8px;z-index:9;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.toast.on{display:flex}.toast span{flex:1}.toast button{border:0;background:none;color:inherit;font-weight:800;min-height:44px;padding:0 8px;text-decoration:underline}
-.pay{font-size:12px;font-weight:700;color:var(--mute);margin-left:4px}
 .bk{display:flex;gap:8px;justify-content:center;margin:6px 0 0}
 .bk button{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;min-height:44px;padding:0 8px}
 textarea.bkt{font-size:13px;font-family:ui-monospace,monospace;min-height:140px}
@@ -327,13 +324,11 @@ COMEBUY
   <button data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule</button>
 </nav>
 
-<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastE">Edit</button><button id="toastU">Undo</button></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="pane" id="pane"></div></div>
 
 <script>
 {
 const DAYS=['2027-03-06','2027-03-07','2027-03-08','2027-03-09','2027-03-10'];
-const PAYS=['Cash','Debit card','TNG Visa','Other card'];
 const CATS=['Flights','Stay','Insurance','SIM & data','Prep','Food','Drinks','Transport','Shopping','Tickets','Other'];
 const PHN={pre:'Before trip',trip:'During trip'};
 const phOf=e=>e.ph||(e.date<'2027-03-06'?'pre':'trip');
@@ -410,7 +405,7 @@ function render(){
   for(const p of ['trip','pre']){const xs=ex.filter(e=>phOf(e)===p);if(!xs.length)continue;let last='';
   h+=`<div class="phh"><span>${PHN[p]}</span><span>${fmt(sumS(xs),S)}</span></div>`;
   for(const e of xs){if(e.date!==last){h+=`<div class="day">${esc(dlabel(e.date))} · ${fmt(sumS(xs.filter(x=>x.date===e.date)),S)}</div>`;last=e.date}
-    h+=`<div class="item"><div class="grow"><div class="row" style="gap:6px"><span class="tag">${esc(e.cat)}</span><b>${esc(e.note||e.cat)}</b>${e.pay&&e.pay!=='Cash'?`<span class="pay">${esc(e.pay)}</span>`:''}</div></div><div class="amt">${fmt(cx(e,S),S)}<small>${fmt(e.amt,e.cur)} paid${' · @'+rateFor(e.date).toFixed(3)+(exact(e.date)?'':' (est.)')}</small></div><button class="edit" data-ee="${esc(e.id)}" aria-label="Edit">Edit</button></div>`}}
+    h+=`<div class="item"><div class="grow"><div class="row" style="gap:6px"><span class="tag">${esc(e.cat)}</span><b>${esc(e.note||e.cat)}</b></div></div><div class="amt">${fmt(cx(e,S),S)}<small>${fmt(e.amt,e.cur)} paid${' · @'+rateFor(e.date).toFixed(3)+(exact(e.date)?'':' (est.)')}</small></div><button class="edit" data-ee="${esc(e.id)}" aria-label="Edit">Edit</button></div>`}}
   $('#expList').innerHTML=h||`<div class="empty">${PH==='all'?'Tap “Add expense” to log your first spend.':'No '+PHN[PH].toLowerCase()+' expenses yet.'}</div>`;
   /* checklists */
   for(const k in LISTS)renderList(k);
@@ -439,19 +434,14 @@ function expSheet(e){const n=!e;let p=e?phOf(e):(PH!=='all'?PH:(today()<DAYS[0]?
   e=e||{amt:'',cur:p==='pre'?'MYR':'TWD',cat:p==='pre'?'Flights':'Food',note:'',date:dflt};
   open(`<h3>${n?'Add':'Edit'} expense</h3><div class="grid2 f"><div><label for="xa">Amount</label><input id="xa" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(e.amt)}"></div><div><label for="xc">Paid in</label><select id="xc"><option value="TWD"${e.cur==='TWD'?' selected':''}>NT$ TWD</option><option value="MYR"${e.cur==='MYR'?' selected':''}>RM MYR</option></select></div></div>
   <div class="note f" id="xconv"></div>
-  <div class="grid2 f"><div><label for="xy">Paid with</label><select id="xy">${PAYS.map(c=>`<option${c===(e.pay||'Cash')?' selected':''}>${c}</option>`).join('')}</select></div><div><label>&nbsp;</label><button type="button" class="btn ghost" id="xpaste" style="width:100%">Paste from SMS</button></div></div>
   <div class="f"><label>When</label><span class="seg" id="xph" role="group" aria-label="When"><button type="button" data-p="pre">Before trip</button><button type="button" data-p="trip">During trip</button></span></div>
   <div class="grid2 f"><div><label for="xk">Category</label><select id="xk">${CATS.map(c=>`<option${c===e.cat?' selected':''}>${c}</option>`).join('')}</select></div><div><label for="xd">Date</label><input id="xd" type="date" value="${esc(e.date)}"></div></div>
   <div class="f"><label for="xn">What was it?</label><input id="xn" value="${esc(e.note)}" placeholder="e.g. Din Tai Fung lunch, return flights"></div>`,
   ()=>{const a=parseFloat(v('xa'));if(!(a>0)){pane.querySelector('#xa').focus();return false}
-    put({...e,id:e.id||nid('e'),t:'e',amt:a,cur:v('xc'),cat:v('xk'),pay:v('xy'),date:v('xd')||today(),ph:p,note:v('xn'),ts:e.ts||new Date().toISOString()})},
+    put({...e,id:e.id||nid('e'),t:'e',amt:a,cur:v('xc'),cat:v('xk'),date:v('xd')||today(),ph:p,note:v('xn'),ts:e.ts||new Date().toISOString()})},
   n?null:()=>del(e.id));
   const upd=()=>{const a=parseFloat(v('xa'))||0,c=v('xc'),dt=v('xd')||today();pane.querySelector('#xconv').textContent=a?'= '+fmt(conv(a,c,other(c),dt),other(c))+' at RM1 = NT$'+rateFor(dt).toFixed(3)+(exact(dt)?' (rate on that day)':' (estimate until that day\'s rate loads)'):''};pane.querySelector('#xd').onchange=upd;
   pane.querySelector('#xa').oninput=upd;pane.querySelector('#xc').onchange=upd;upd();
-  pane.querySelector('#xpaste').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(err){}
-    const r=t&&parseTxn(t);if(!r||!r.amt){pane.querySelector('#xpaste').textContent='Copy the message first';return}
-    pane.querySelector('#xa').value=r.amt;pane.querySelector('#xc').value=r.cur;if(r.pay)pane.querySelector('#xy').value=r.pay;
-    if(r.note&&!v('xn'))pane.querySelector('#xn').value=r.note;if(r.cat)pane.querySelector('#xk').value=r.cat;upd()};
   const xd=pane.querySelector('#xd');
   const showPh=()=>pane.querySelectorAll('#xph button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));showPh();
   pane.querySelectorAll('#xph button').forEach(b=>b.onclick=()=>{p=b.dataset.p;showPh();
@@ -500,41 +490,12 @@ document.body.addEventListener('click',e=>{const t=e.target.closest('[data-ee],[
   if(t.dataset.day){day=t.dataset.day;render()}
   if(t.dataset.se)return schSheet(items[t.dataset.se])});
 
-/* card transactions: from a shared or forwarded notification / SMS */
-function parseTxn(raw){const t=String(raw||'').replace(/\s+/g,' ').trim();if(!t)return null;
-  const num=s=>parseFloat(s.replace(/,/g,''));
-  const grab=re=>{const m=t.match(re);return m?num(m[1]||m[2]):0};
-  const myr=grab(/(?:RM|MYR)\s?([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s?(?:MYR)\b/i);
-  const twd=grab(/(?:NT\$|NTD|TWD)\s?([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s?(?:TWD|NTD)\b/i);
-  const r={amt:0,cur:'MYR',pay:'',note:'',cat:'',src:t};
-  if(myr>0){r.amt=myr;r.cur='MYR'}else if(twd>0){r.amt=twd;r.cur='TWD'}
-  if(/t\s?n\s?g|touch\s?'?n\s?go/i.test(t))r.pay='TNG Visa';else if(/debit|card|visa|master/i.test(t))r.pay='Debit card';
-  const m=t.match(/\b(?:at|@|to|merchant:?)\s+([^.,;\n]+?)(?=\s+(?:on|at|using|with|via|for)\b|[.,;]|$)/i);
-  if(m)r.note=m[1].trim().slice(0,60);
-  const s=(r.note+' '+t).toLowerCase();
-  r.cat=/eleven|7-11|family ?mart|hi-?life|ok ?mart|restaurant|food|din tai fung|鼎泰豐|食|麵|飯|鍋|夜市/.test(s)?'Food':/tea|coffee|cafe|茶|飲|50嵐|50lan|cama|louisa|starbucks/.test(s)?'Drinks':/mrt|metro|rail|thsr|uber|taxi|easycard|悠遊|ipass|bus/.test(s)?'Transport':/hotel|inn|hostel|agoda|booking|airbnb/.test(s)?'Stay':/ticket|klook|kkday|museum|101/.test(s)?'Tickets':'Shopping';
-  return r}
-let lastAdded=null,toastTimer=0;
-function toast(msg,id){$('#toastT').textContent=msg;lastAdded=id;$('#toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('on'),9000)}
-$('#toastU').onclick=()=>{if(lastAdded)del(lastAdded);$('#toast').classList.remove('on')};
-$('#toastE').onclick=()=>{$('#toast').classList.remove('on');if(items[lastAdded])expSheet(items[lastAdded])};
-function addFromText(text){const r=parseTxn(text);if(!r)return;
-  const key='x'+hash(r.src);
-  if(items[key]){toast('Already added: '+fmt(items[key].amt,items[key].cur),key);return}
-  const d=today(),p=d<DAYS[0]?'pre':'trip';
-  if(!(r.amt>0)){expSheet();pane.querySelector('#xn').value=r.src.slice(0,80);return}
-  put({id:key,t:'e',amt:r.amt,cur:r.cur,cat:r.cat,pay:r.pay||'Debit card',date:d,ph:p,note:r.note||r.pay||'Card payment',src:r.src,ts:new Date().toISOString()});
-  if(tab!=='spend')document.querySelector('nav.tabs button[data-v="spend"]').click();
-  toast('Added '+fmt(r.amt,r.cur)+(r.note?' at '+r.note:''),key)}
-function readIncoming(){const q=new URLSearchParams(location.search);const t=[q.get('txn'),q.get('title'),q.get('text')].filter(Boolean).join(' ');
-  if(!t)return;history.replaceState(null,'',location.pathname);addFromText(t)}
 /* start */
 lsLoad();
 try{if(!localStorage.getItem('tw-trip')){cfg={...cfg,show:'MYR'};lsSave()}}catch(e){}
 if(DAYS.includes(today()))day=today();
 try{const t=localStorage.getItem('tw-tab');if(t){const b=document.querySelector(`nav.tabs button[data-v="${t}"]`);if(b)b.click()}}catch(e){}
 render();
-readIncoming();
 const startD=new Date(2027,2,6),now=new Date();const dd=Math.ceil((startD-now)/864e5);
 $('#sub').textContent='6–10 March 2027'+(dd>0?' · '+dd+' days to go':'');
 /* rates: the mid-market RM->NT$ rate for each exact day */
